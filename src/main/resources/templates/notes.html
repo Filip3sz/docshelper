@@ -1,0 +1,2606 @@
+<!doctype html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="csrf-token" th:content="${_csrf != null ? _csrf.token : ''}">
+  <meta name="csrf-header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Notatki · DocsHelper</title>
+  <style>
+    :root {
+      --border-width: 2px;
+      --border-coverage: 75%;
+      color-scheme: dark;
+      --bg: #0e0d0b; --surface: #1b1916; --surface-raised: #24211d;
+      --surface-soft: rgba(20, 34, 55, .72); --border: #34302a;
+      --border-bright: #494139; --focus-ring: #e6d5b8; --text: #f3efe9;
+      --muted: #b8ada1; --subtle: #a1978c; --accent: #e6d5b8;
+      --accent-light: #b1a5ff; --cyan: #59dfd8; --success: #6ae9ba;
+      --danger: #ff9dab; --shadow: 0 32px 100px rgba(0, 0, 0, .34);
+      --radius: 17px; --radius-sm: 10px;
+    }
+
+    @media (resolution: 2dppx), (resolution: 4dppx), (resolution: 6dppx), (resolution: 8dppx) {
+      :root { --border-width: 1.5px; --border-coverage: 100%; }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { min-height: 100vh; margin: 0; color: var(--text); background: var(--bg); font: 400 14px/1.48 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; isolation: isolate; -webkit-font-smoothing: antialiased; }
+    body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; background: linear-gradient(165deg, #181510, #0e0d0b 72%); }
+    body:has(dialog[open]) { overflow: hidden; }
+    ::selection { color: #17130d; background: #e6d5b8; }
+    [hidden] { display: none !important; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .icon-sm { width: 15px; height: 15px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 40px; padding: 9px 16px; border: var(--border-width) solid transparent; border-radius: 10px; color: #17130d; background: #e6d5b8; box-shadow: none; font-size: 12px; font-weight: 750; line-height: 1.3; transition: transform 300ms ease, filter 300ms ease, background-color 300ms ease, border-color 300ms ease; text-align: center; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.07); box-shadow: none; }
+    .btn:active:not(:disabled) { transform: none; }
+    .btn-secondary { background: #26211b; border-color: color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent); box-shadow: none; color: #eee4d6; }
+    .btn-secondary:hover:not(:disabled) { box-shadow: none; background: #372d22; }
+    .btn-danger { background: #8e3c3b; border-color: color-mix(in srgb, rgba(255, 157, 171, .32) var(--border-coverage), transparent); color: #fff0f3; }
+    .btn-danger:hover:not(:disabled) { background: #a14544; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      border: var(--border-width) solid color-mix(in srgb, #c4af90 var(--border-coverage), transparent);
+      border-radius: 10px;
+      color: #17130d;
+      background: #e6d5b8;
+      box-shadow: none;
+      font-size: 18px;
+      font-weight: 700;
+      transition: transform 300ms ease, background-color 300ms ease;
+    }
+    .brand-name { display: block; color: #f3efe9; letter-spacing: -.6px; font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .brand-sub { display: block; margin-top: 3px; color: var(--subtle); font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+    .aurora-brand:hover .brand-mark { transform: translateY(-1px); }
+    .aurora-field {
+      border: var(--border-width) solid color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent);
+      border-radius: var(--radius-sm);
+      background: #151310;
+      color: var(--text);
+      transition: border-color 300ms ease, background-color 300ms ease;
+    }
+    .aurora-field:focus {
+      outline: 2px solid var(--focus-ring); outline-offset: -2px;
+      background-color: #201c17;
+    }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--accent); font-size: 10px; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow .tiny-line { width: 16px; height: 1px; background: #bfa988; }
+    @media (max-width: 720px) {
+      .brand-mark { width: 30px; height: 30px; flex-basis: 30px; }
+      .brand-name { font-size: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+      .btn:hover:not(:disabled), .aurora-brand:hover .brand-mark, .mode-card:hover { transform: none; }
+    }
+    a { color: inherit; text-decoration: none; }
+    .shell { height: 100dvh; min-height: 0; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar { z-index: 7; position: sticky; top: 0; min-height: 0; height: 100dvh; padding: 17px 12px 15px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #494139 transparent; border-right: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); background: linear-gradient(180deg, #181510, #0e0d0b); display: flex; flex-direction: column; }
+    .brand { display: flex; align-items: center; gap: 9px; padding: 0 8px 17px; border-bottom: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); cursor: pointer; user-select: none; -webkit-user-select: none; transition: color 250ms ease; }
+    .brand:hover .brand-name { color: #fff; }
+    .breadcrumb-link { color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; transition: color 250ms ease; }
+    .breadcrumb-link:hover { color: #fff; }
+    .breadcrumb .divider-txt { padding: 0 10px; color: #695e52; }
+    .status-dot { --dot-color: var(--accent); position: relative; display: inline-block; flex: 0 0 auto; width: var(--dot-size, 6px); height: var(--dot-size, 6px); border-radius: 50%; background: var(--dot-color); box-shadow: 0 0 10px color-mix(in srgb, var(--dot-color) 45%, transparent); }
+    .status-dot::after { content: ""; position: absolute; inset: 0; border: var(--border-width) solid color-mix(in srgb, var(--dot-color) var(--border-coverage), transparent); border-radius: inherit; pointer-events: none; animation: status-pulse 2.6s ease-out infinite; }
+    @keyframes status-pulse {
+      0% { opacity: .55; transform: scale(1); }
+      65%, 100% { opacity: 0; transform: scale(2.6); }
+    }
+    .sidebar-footer { margin-top: auto; padding-top: 18px; display: grid; gap: 11px; }
+    .sidebar-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 0; color: #7f756a; font-size: 10px; }
+    .sidebar-foot > span { display: flex; align-items: center; gap: 6px; }
+    .sidebar-foot .status-dot { top: 1px; }
+    .sidebar-foot .footer-credit { position: relative; top: 0; }
+    .app-switch { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 12px; border: var(--border-width) solid color-mix(in srgb, rgba(161, 148, 255, .32) var(--border-coverage), transparent); border-radius: 12px; background: linear-gradient(145deg, rgba(88, 72, 168, .18), rgba(27, 25, 22, .85)); color: #f3efe9; user-select: none; transition: transform 300ms ease, border-color 300ms ease, background-color 300ms ease; }
+    .app-switch[aria-disabled="true"] { opacity: .58; cursor: not-allowed; }
+    .app-switch:not([aria-disabled="true"]):hover { transform: translateY(-1px); border-color: color-mix(in srgb, rgba(184, 173, 255, .55) var(--border-coverage), transparent); background: linear-gradient(145deg, rgba(104, 86, 196, .26), rgba(36, 33, 29, .92)); }
+    .app-switch-mark { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 30px; border-radius: 9px; border: var(--border-width) solid color-mix(in srgb, #7464c9 var(--border-coverage), transparent); background: #5546a6; color: #e4ddff; }
+    .app-switch-mark svg { width: 15px; height: 15px; fill: currentColor; }
+    .app-switch-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+    .app-switch-copy strong { font-size: 12px; font-weight: 760; line-height: 1.25; color: #f5f2ff; }
+    .app-switch-copy small { font-size: 10px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+    .app-switch-arrow { font-size: 13px; color: #c8beff; flex: 0 0 auto; transition: transform 250ms ease; }
+    .app-switch:not([aria-disabled="true"]):hover .app-switch-arrow { transform: translate(2px, -2px); }
+    .nav-caption { margin: 20px 11px 8px; font-size: 10px; font-weight: 800; letter-spacing: .13em; color: #a1978c; text-transform: uppercase; }
+    .nav-link { display: flex; align-items: center; gap: 9px; width: 100%; padding: 10px 12px; border: var(--border-width) solid transparent; border-radius: 10px; background: none; color: #b8ada1; text-align: left; font-size: 12px; font-weight: 650; transition: color 300ms ease, background-color 300ms ease, border-color 300ms ease; }
+    .nav-link:hover:not(:disabled) { color: #f3efe9; background: rgba(230, 213, 184, .08); }
+    .library-label { margin: 20px 11px 7px; }
+    .library-list { display: grid; gap: 4px; }
+    .library-list .nav-link { padding: 8px 10px; min-width: 0; overflow-wrap: anywhere; }
+    .library-list .nav-link.active { background: #302820; border-color: color-mix(in srgb, #6a5a46 var(--border-coverage), transparent); color: #f3efe9; }
+    .sidebar-actions { display: grid; gap: 8px; margin-top: 15px; padding-bottom: 16px; border-bottom: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); }
+    .new-chat { width: 100%; }
+    .sidebar-actions + .library-label { margin-top: 16px; }
+    .library-empty { margin: 0 12px; color: var(--muted); font-size: 12px; }
+    .note-mode-badge { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: 0 0 24px; border-radius: 7px; background: rgba(230, 213, 184, .1); color: var(--accent); }
+    .note-mode-badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .content { min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+    .topbar { position: static; flex: 0 0 auto; min-height: 59px; padding: 10px clamp(16px, 2.4vw, 30px); display: flex; align-items: center; justify-content: space-between; gap: 17px; border-bottom: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); background: rgba(23, 20, 16, .93); backdrop-filter: blur(18px); }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-right { flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+    .breadcrumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #b8ada1; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .breadcrumb strong { color: #f3efe9; font-weight: 750; }
+    .page { width: min(1140px, 100%); margin: 0 auto; padding: 22px clamp(16px, 2.4vw, 30px) 48px; }
+    h1, h2, h3, h4, p { margin-top: 0; }
+    .page-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+    .page-title h1 { margin: 4px 0 4px; font-size: clamp(23px, 3vw, 31px); line-height: 1.2; letter-spacing: -.05em; font-weight: 830; }
+    .page-title p { margin: 0; color: var(--muted); font-size: 12.5px; }
+    .title-heading-row { display: flex; align-items: center; gap: 11px; }
+    .title-mode-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: var(--border-width) solid color-mix(in srgb, #6a5a46 var(--border-coverage), transparent); background: #302820; color: var(--accent); flex-shrink: 0; }
+    .title-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); border-radius: 9px; color: var(--muted); background: rgba(38, 33, 27, .78); transition: background-color 300ms ease, color 300ms ease, border-color 300ms ease; }
+    .icon-btn:hover:not(:disabled) { background: rgba(230, 213, 184, .12); color: var(--text); border-color: color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent); }
+    .file-row .icon-btn:hover:not(:disabled) { color: var(--danger); border-color: color-mix(in srgb, rgba(255, 157, 171, .32) var(--border-coverage), transparent); background: rgba(184, 65, 90, .14); }
+    .icon-btn:disabled { opacity: .26; }
+    .file-row a { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; cursor: pointer; }
+    .file-row a span.note-row-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; }
+    .file-row .icon-btn { flex: 0 0 auto; width: 27px; height: 27px; min-height: 27px; }
+    .detail-panel { min-width: 0; overflow: hidden; border: var(--border-width) solid color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent); border-radius: 16px; background: linear-gradient(155deg, #211d17, #181510 72%); box-shadow: 0 22px 63px rgba(0, 0, 0, .18); }
+    .modal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 17px 20px 15px; border-bottom: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); background: var(--surface-raised); }
+    .modal-top h2 { margin: 0; font-size: 18px; line-height: 1.3; letter-spacing: -.03em; font-weight: 780; }
+    .modal-bottom { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 9px; padding: 13px 20px; border-top: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); background: rgba(18, 16, 13, .82); }
+
+    .upload-control { position: relative; overflow: hidden; cursor: pointer; }
+    .upload-control.is-disabled { opacity: .45; pointer-events: none; }
+    .upload-control:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+    .upload-control input { opacity: 0; position: absolute; inset: 0; width: 100%; cursor: pointer; }
+    .menu-toggle, .menu-backdrop, .menu-btn { display: none; }
+    .menu-btn { background: #26211b; color: #e6d5b8; }
+    .menu-btn:hover:not(:disabled) { background: #372d22; color: #f3efe9; border-color: #6a5a46; }
+    @media (max-width: 760px) {
+      .shell { display: flex; }
+      .content { flex: 1; }
+      .sidebar { visibility: hidden; position: fixed; inset: 0 auto 0 0; z-index: 20; width: min(290px, 86vw); height: 100dvh; padding: 17px 12px 15px; transform: translateX(-100%); transition: transform 350ms ease, visibility 350ms; border-right: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); border-bottom: 0; }
+      .sidebar .brand, .sidebar .nav-caption { display: flex; }
+      .menu-toggle:checked ~ .shell .sidebar { visibility: visible; transform: none; }
+      .menu-toggle:checked + .menu-backdrop { display: block; position: fixed; inset: 0; z-index: 19; background: #0009; }
+      .menu-btn { display: inline-flex; }
+      .topbar { min-height: 56px; padding: 9px 14px; }
+      .page-title { margin-bottom: 12px; }
+      .page-title h1 { font-size: 22px; }
+    }
+
+    .notes-page { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #494139 transparent; }
+
+    /* Ekran wyboru rodzaju nowej notatki */
+    .mode-chooser-wrap { max-width: 820px; }
+    .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+    @media (max-width: 680px) { .mode-grid { grid-template-columns: minmax(0, 1fr); } }
+    .mode-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 22px;
+      padding: 22px;
+      border: var(--border-width) solid color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent);
+      border-radius: 16px;
+      background: linear-gradient(155deg, #211d17, #171410 76%);
+      color: var(--text);
+      text-align: left;
+      transition: transform 240ms ease, border-color 240ms ease, background-color 240ms ease;
+    }
+    .mode-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, #c4af90 var(--border-coverage), transparent);
+      background: linear-gradient(155deg, #28231b, #1b1813 76%);
+    }
+    .mode-card-icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: var(--border-width) solid color-mix(in srgb, #6a5a46 var(--border-coverage), transparent);
+      background: #302820;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .mode-card-icon svg { width: 22px; height: 22px; }
+    .mode-card h2 { margin: 0 0 7px; font-size: 18px; font-weight: 800; letter-spacing: -.025em; }
+    .mode-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .mode-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    /* Edytor notatki / zeszytu */
+    .note-panel { position: static; overflow: visible; padding: clamp(14px, 2.6vw, 24px); }
+    .note-editor { display: grid; gap: 15px; }
+    .field-group { display: grid; gap: 7px; }
+    .field-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .note-editor label { font-size: 13px; font-weight: 680; color: #eee4d6; }
+    .note-editor .aurora-field { width: 100%; padding: 10px 13px; font-size: 15px; }
+    #note-title { font-size: 16px; font-weight: 650; }
+    #note-text { min-height: 360px; line-height: 1.7; resize: vertical; font-size: 15px; padding: 14px 16px; }
+    .note-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+    .note-actions-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .note-guide { margin: 0; font-size: 12px; color: var(--muted); }
+    .note-feedback { margin: 0 0 14px; padding: 10px 13px; border-radius: 10px; border: var(--border-width) solid color-mix(in srgb, #6a5a46 var(--border-coverage), transparent); background: rgba(48, 40, 32, .55); color: var(--accent); font-size: 12.5px; }
+    .note-feedback.error { border-color: color-mix(in srgb, rgba(244, 128, 150, .32) var(--border-coverage), transparent); background: rgba(152, 46, 76, .14); color: #ffc1ce; }
+    #save-status.error { color: var(--danger); }
+    .mode-switch-back { background: none; border: 0; padding: 4px 8px; border-radius: 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .mode-switch-back:hover { color: var(--text); background: rgba(230, 213, 184, .08); }
+
+    /* Przybornik zeszytu (Pencil) */
+    .notebook-workspace { display: grid; gap: 12px; }
+    .ink-sticky-stack { position: sticky; top: 0; z-index: 2; display: grid; gap: 9px; }
+    @media (max-height: 580px) { .ink-sticky-stack { position: static; } }
+    .ink-dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #161411;
+      border: var(--border-width) solid color-mix(in srgb, #463e35 var(--border-coverage), transparent);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, .26);
+    }
+    .ink-group-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ink-cluster {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 11px;
+      background: #221e19;
+      border: 1px solid #342e27;
+    }
+    .ink-tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #b8ada1;
+      font-size: 12px;
+      font-weight: 720;
+      transition: background-color 160ms ease, color 160ms ease;
+    }
+    .ink-tool-btn:hover:not([aria-pressed="true"]) {
+      color: #f3efe9;
+      background: rgba(230, 213, 184, .07);
+    }
+    .ink-tool-btn[aria-pressed="true"] {
+      background: #e6d5b8;
+      color: #17130d;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+    }
+    .ink-colors { padding: 5px 9px; gap: 7px; }
+    .ink-color-btn {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, .16);
+      transition: transform 150ms ease, border-color 150ms ease;
+    }
+    .ink-color-btn:hover { transform: scale(1.08); }
+    .ink-color-btn[aria-checked="true"] {
+      border-color: #e6d5b8;
+      box-shadow: 0 0 0 2.5px #221e19 inset, 0 0 0 1px #e6d5b8;
+      transform: scale(1.08);
+    }
+    .ink-custom-color {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 2px dashed rgba(230, 213, 184, .42);
+      overflow: hidden;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .ink-custom-color[data-active="true"] {
+      border-style: solid;
+      border-color: #e6d5b8;
+      box-shadow: 0 0 0 1px #e6d5b8;
+    }
+    .ink-custom-color input {
+      position: absolute;
+      inset: -6px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .ink-custom-preview {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .ink-size-btn {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #b8ada1;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .ink-size-btn:hover:not([aria-checked="true"]) {
+      background: rgba(230, 213, 184, .07);
+      color: #f3efe9;
+    }
+    .ink-size-btn[aria-checked="true"] {
+      background: #383027;
+      color: #e6d5b8;
+      box-shadow: inset 0 0 0 1px #705f4c;
+    }
+    .ink-size-dot { border-radius: 999px; background: currentColor; display: block; }
+    .ink-width-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 8px 0 4px;
+      height: 34px;
+    }
+    .ink-width-slider {
+      width: 74px;
+      height: 4px;
+      margin: 0;
+      accent-color: #e6d5b8;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+    .ink-width-readout {
+      min-width: 34px;
+      font-size: 11px;
+      font-weight: 720;
+      color: #d8ccbc;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ink-paper-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #b8ada1;
+      font-size: 11.5px;
+      font-weight: 680;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .ink-paper-btn:hover:not([aria-checked="true"]) {
+      color: #f3efe9;
+      background: rgba(230, 213, 184, .07);
+    }
+    .ink-paper-btn[aria-checked="true"] {
+      background: #383027;
+      color: #f3efe9;
+      box-shadow: inset 0 0 0 1px #705f4c;
+    }
+    .ink-icon-action {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #d6cbbd;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .ink-icon-action:hover:not(:disabled) {
+      background: rgba(230, 213, 184, .1);
+      color: #fff;
+    }
+
+    /* Pasek stron zeszytu */
+    .notebook-pages-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(22, 20, 17, .92);
+      border: 1px solid #342e27;
+      backdrop-filter: blur(12px);
+    }
+    .pages-nav-left, .pages-nav-right { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .page-pills { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; padding: 0 2px; }
+    .page-pill {
+      min-width: 32px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 750;
+      border: 1px solid #3e372f;
+      background: #221e19;
+      color: #b8ada1;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .page-pill:hover:not(.active) { border-color: #6a5a46; color: #f3efe9; }
+    .page-pill.active { background: #e6d5b8; border-color: #e6d5b8; color: #17130d; }
+    .page-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid #3e372f;
+      background: #221e19;
+      color: #eee4d6;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .page-step-btn:hover:not(:disabled) { background: #332c24; }
+    .btn-compact { min-height: 32px; padding: 5px 12px; font-size: 11.5px; border-radius: 8px; }
+    .btn-delete-page { color: var(--danger); }
+    .btn-delete-page:hover:not(:disabled) { border-color: rgba(255, 157, 171, .36); background: rgba(184, 65, 90, .14); }
+
+    /* Kontrolki przybliżania / oddalania kartki (OneNote-style) */
+    .zoom-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 9px;
+      background: #221e19;
+      border: 1px solid #3e372f;
+    }
+    .zoom-step-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 26px;
+      padding: 0;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #eee4d6;
+      font-size: 15px;
+      font-weight: 700;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .zoom-step-btn:hover:not(:disabled) { background: #332c24; color: #fffaf2; }
+    .zoom-step-btn:disabled { opacity: .38; cursor: not-allowed; }
+    .zoom-readout-btn {
+      min-width: 52px;
+      height: 26px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #d8ccbc;
+      font-size: 11.5px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    .zoom-readout-btn:hover { background: #332c24; color: #fffaf2; }
+    .zoom-readout-btn[data-zoomed="true"] {
+      background: rgba(230, 213, 184, .16);
+      color: #f3e4ca;
+    }
+
+    .notebook-canvas-stage {
+      min-width: 0;
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1000 / 620;
+      border-radius: 12px;
+      background: #12100d;
+      border: 1px solid #342e27;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, .38);
+      overflow: hidden;
+    }
+    #notebook-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      touch-action: none;
+      cursor: crosshair;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #notebook-canvas[data-panning] {
+      cursor: grab;
+    }
+    #notebook-canvas[data-text-tool] {
+      cursor: text;
+    }
+    .nb-text-editor {
+      position: absolute;
+      z-index: 3;
+      margin: 0;
+      padding: 0;
+      min-width: 40px;
+      border: 1px dashed #c08a3e;
+      border-radius: 3px;
+      outline: none;
+      background: rgba(255, 250, 241, .55);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.25;
+      resize: none;
+      overflow: hidden;
+      white-space: pre;
+      touch-action: auto;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    #notebook-canvas[data-pan-active] {
+      cursor: grabbing;
+    }
+    #notebook-canvas[data-page-scroll] {
+      touch-action: pan-y;
+    }
+
+    /* Tryb pełnoekranowy zeszytu (blokada przesuwania strony pod iPada / rysik + pełny panel narzędzi pod ręką) */
+    .fs-only-bar { display: none; }
+    html:has(body.is-notebook-fullscreen),
+    body.is-notebook-fullscreen {
+      overflow: hidden !important;
+      overscroll-behavior: none !important;
+      height: 100dvh;
+    }
+    body.is-notebook-fullscreen #notebook-workspace {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      background: #0e0d0b;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    body.is-notebook-fullscreen .ink-sticky-stack {
+      position: relative;
+      z-index: 5;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    body.is-notebook-fullscreen .ink-dock {
+      padding: 7px 10px;
+      gap: 8px;
+    }
+    body.is-notebook-fullscreen .notebook-pages-bar {
+      padding: 6px 10px;
+      gap: 8px;
+    }
+    body.is-notebook-fullscreen .page-pills {
+      flex-wrap: nowrap;
+      max-width: min(42vw, 380px);
+      overflow-x: auto;
+      scrollbar-width: none;
+      touch-action: pan-x;
+    }
+    body.is-notebook-fullscreen .page-pills::-webkit-scrollbar { display: none; }
+    body.is-notebook-fullscreen #nb-fullscreen-btn { display: none; }
+    body.is-notebook-fullscreen .ink-sticky-stack button {
+      touch-action: manipulation;
+    }
+    body.is-notebook-fullscreen .ink-sticky-stack input[type="range"] {
+      touch-action: pan-x;
+    }
+    body.is-notebook-fullscreen .fs-only-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 11px;
+      background: #161411;
+      border: 1px solid #342e27;
+    }
+    body.is-notebook-fullscreen .fs-title-input {
+      flex: 1 1 180px;
+      min-width: 0;
+      padding: 6px 10px !important;
+      font-size: 14px !important;
+      font-weight: 650;
+      touch-action: auto;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    body.is-notebook-fullscreen .notebook-canvas-stage {
+      flex: 1 1 0;
+      min-height: 0;
+      min-width: 0;
+      height: auto;
+      aspect-ratio: auto;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* Modal potwierdzenia usuwania */
+    #confirm-dialog { position: fixed; inset: 0; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; margin: auto; border: var(--border-width) solid color-mix(in srgb, var(--border-bright) var(--border-coverage), transparent); border-radius: 19px; color: var(--text); background: #181510; box-shadow: 0 35px 125px rgba(0, 0, 0, .68); overflow-y: auto; }
+    #confirm-dialog::backdrop { background: rgba(8, 7, 5, .76); backdrop-filter: blur(8px); }
+    #confirm-dialog .modal-top { align-items: center; padding: 17px 20px 15px; background: var(--surface-raised); }
+    #confirm-dialog .modal-top h2 { margin: 0; font-size: 20px; line-height: 1.25; letter-spacing: -.035em; }
+    #confirm-dialog .modal-top > .icon-btn { flex-shrink: 0; }
+    .delete-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .delete-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border: var(--border-width) solid color-mix(in srgb, rgba(255, 157, 171, .22) var(--border-coverage), transparent); border-radius: 12px; background: rgba(184, 65, 90, .13); color: var(--danger); }
+    .confirm-content { padding: 20px; }
+    .confirm-content p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .confirm-content > .server-error { margin: 0 0 14px; padding: 10px 12px; border: var(--border-width) solid color-mix(in srgb, rgba(244, 128, 150, .28) var(--border-coverage), transparent); border-radius: 10px; background: rgba(152, 46, 76, .14); color: #ffc1ce; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+    .delete-item-name { margin-bottom: 14px; padding: 12px 14px; border: var(--border-width) solid color-mix(in srgb, var(--border) var(--border-coverage), transparent); border-radius: 10px; background: #13110e; }
+    .delete-item-name span { display: block; margin-bottom: 5px; color: var(--subtle); font-size: 11px; }
+    .delete-item-name strong { display: block; color: var(--text); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    #confirm-dialog .modal-bottom .btn { min-height: 42px; }
+    @media (max-width: 400px) { #confirm-dialog .modal-bottom .btn { flex: 1; } }
+    dialog :is(h2, h3)[autofocus]:focus { outline: none; }
+  </style>
+</head>
+<body>
+<input type="checkbox" id="menuToggle" class="menu-toggle" aria-hidden="true">
+<label for="menuToggle" class="menu-backdrop" aria-hidden="true"></label>
+<div class="shell">
+  <aside class="sidebar" aria-label="Notatki">
+    <a class="brand aurora-brand" th:href="@{/rag}" href="/rag" aria-label="DocsHelper — strona główna">
+      <span class="brand-mark" aria-hidden="true">▤</span>
+      <div><span class="brand-name">DocsHelper</span><span class="brand-sub">Notatki</span></div>
+    </a>
+    <div class="sidebar-actions">
+      <a class="btn new-chat" th:href="@{/notes}">＋ Nowa notatka</a>
+      <a class="btn btn-secondary" th:href="@{/rag}">Rozmowy</a>
+    </div>
+    <h2 class="nav-caption library-label">Zapisane notatki</h2>
+    <nav id="note-list" class="library-list" aria-label="Zapisane notatki">
+      <p class="library-empty" id="notes-empty" th:if="${#lists.isEmpty(notes)}">Brak zapisanych notatek</p>
+      <div class="nav-link file-row" th:each="note : ${notes}" th:classappend="${note.id == noteId ? 'active' : null}">
+        <a th:href="@{/notes/{id}(id=${note.id})}" th:title="${note.title}"
+           th:attr="aria-current=${note.id == noteId ? 'page' : null}">
+          <span class="note-mode-badge" aria-hidden="true"
+                th:title="${note.mode != null and note.mode.name() == 'NOTEBOOK' ? 'Zeszyt odręczny' : 'Notatka tekstowa'}">
+            <svg th:if="${note.mode != null and note.mode.name() == 'NOTEBOOK'}" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <svg th:unless="${note.mode != null and note.mode.name() == 'NOTEBOOK'}" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          </span>
+          <span class="note-row-title" th:text="${note.title}">Notatka</span>
+        </a>
+        <button type="button" class="icon-btn" aria-label="Usuń notatkę" title="Usuń notatkę"
+                th:attr="data-delete-note=${note.id},data-delete-name=${note.title}">×</button>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="app-switch" th:attr="data-learnauditor-url=${learnauditorUrl}" role="link" aria-disabled="true" target="_blank" rel="noopener">
+        <span class="app-switch-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1.5 14.9 9.1 22.5 12 14.9 14.9 12 22.5 9.1 14.9 1.5 12 9.1 9.1Z"/></svg>
+        </span>
+        <span class="app-switch-copy">
+          <strong>Przejdź do LearnAuditora</strong>
+          <small>Studio i panel egzaminów</small>
+        </span>
+        <span class="app-switch-arrow" aria-hidden="true">↗</span>
+      </a>
+      <div class="sidebar-foot"><span><span class="status-dot" aria-hidden="true"></span><span class="footer-credit">Developed by Filipesz</span></span><span>Aurora UI</span></div>
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="menuButton" class="icon-btn menu-btn" aria-label="Otwórz menu" aria-expanded="false">☰</button>
+        <div class="breadcrumb"><a class="breadcrumb-link" th:href="@{/rag}">DocsHelper</a> <span class="divider-txt">/</span> <strong id="topbar-note-title" th:text="${#strings.isEmpty(title) ? 'Notatki' : title}">Notatki</strong></div>
+      </div>
+      <div class="topbar-right">
+        <label class="btn btn-secondary upload-control" id="import-label">
+          <span id="import-label-text">＋ Wgraj notatkę</span>
+          <input type="file" id="import-input" name="file" aria-label="Wgraj notatkę" accept=".dcs">
+        </label>
+      </div>
+    </header>
+
+    <main class="page notes-page">
+      <p id="global-feedback" class="note-feedback" role="status" hidden></p>
+
+      <!-- EKRAN WYBORU PRZY NOWEJ NOTATCE -->
+      <section id="mode-chooser" class="mode-chooser-wrap" th:hidden="${!#strings.isEmpty(noteMode)}" aria-labelledby="chooser-heading">
+        <div>
+          <span class="eyebrow"><span class="tiny-line"></span> NOWA NOTATKA</span>
+          <h1 id="chooser-heading" style="margin:6px 0 6px;font-size:clamp(24px,3vw,32px);font-weight:830;letter-spacing:-.05em">Wybierz rodzaj notatki</h1>
+          <p style="margin:0;color:var(--muted);font-size:13px">Wybierz format dopasowany do pisania na klawiaturze albo odręcznego zeszytu pod rysik.</p>
+        </div>
+
+        <div class="mode-grid">
+          <button type="button" class="mode-card" data-choose-mode="TEXT">
+            <div>
+              <span class="mode-card-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              </span>
+              <h2>Notatka tekstowa</h2>
+              <p>Czysty dokument pod klawiaturę bez dzielenia na pojedyncze bloczki. Piszesz płynnie cały tekst i jednym klikiem dodajesz go do Bazy wiedzy AI.</p>
+            </div>
+            <div class="mode-card-foot">
+              <span>Pisanie z klawiatury · Baza wiedzy AI</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </button>
+
+          <button type="button" class="mode-card" data-choose-mode="NOTEBOOK">
+            <div>
+              <span class="mode-card-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              </span>
+              <h2>Zeszyt odręczny (Pencil)</h2>
+              <p>Prawdziwe strony jak w zeszycie zamiast wydłużania kartki. Wspólna kratka, linie lub gładkie tło dla całego zeszytu oraz wygodny przybornik pod rysik.</p>
+            </div>
+            <div class="mode-card-foot">
+              <span>Strony zeszytu · Pióro i zakreślacz</span>
+              <span aria-hidden="true">→</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <!-- EDYTOR NOTATKI TEKSTOWEJ LUB ZESZYTU -->
+      <section id="editor-shell" th:hidden="${#strings.isEmpty(noteMode)}">
+        <div class="page-title">
+          <div class="title-heading-row">
+            <span class="title-mode-icon" id="editor-mode-icon" aria-hidden="true">
+              <svg id="icon-mode-text" class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              <svg id="icon-mode-notebook" class="icon" viewBox="0 0 24 24" hidden><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </span>
+            <div>
+              <h1 id="page-heading" th:text="${noteMode == 'NOTEBOOK' ? 'Zeszyt odręczny' : 'Notatka tekstowa'}">Notatka tekstowa</h1>
+            </div>
+          </div>
+          <div class="title-meta">
+            <span id="notebook-summary" hidden></span>
+            <span id="save-status" role="status"></span>
+            <button type="button" id="change-mode-btn" class="mode-switch-back" th:hidden="${noteId != null}">← Zmień rodzaj</button>
+          </div>
+        </div>
+
+        <div class="detail-panel note-panel" aria-label="Edytor notatki">
+          <p id="note-feedback" class="note-feedback" role="status" hidden></p>
+
+          <form id="note-form" class="note-editor">
+            <input type="hidden" name="id" th:value="${noteId}">
+            <input type="hidden" name="revision" th:value="${revision}">
+            <input type="hidden" name="mode" th:value="${noteMode}">
+            <textarea hidden id="initial-pages-json" th:text="${notebookPagesJson}">[{"strokes":[]}]</textarea>
+            <input type="hidden" id="initial-pattern" th:value="${notebookPattern}">
+            <input type="hidden" id="initial-paper-color" th:value="${notebookPaperColor}">
+
+            <div class="field-group">
+              <label for="note-title" id="title-label">Tytuł</label>
+              <input class="aurora-field" id="note-title" name="title" th:value="${title}" maxlength="160" placeholder="Podaj tytuł…" required>
+            </div>
+
+            <!-- TRYB 1: NOTATKA TEKSTOWA -->
+            <div id="text-workspace" class="field-group" th:hidden="${noteMode == 'NOTEBOOK'}">
+              <div class="field-head">
+                <label for="note-text">Treść notatki</label>
+                <span id="word-counter" class="note-guide">0 słów</span>
+              </div>
+              <textarea id="note-text" class="aurora-field" maxlength="100000" placeholder="Zacznij pisać notatkę…" th:text="${noteText}"></textarea>
+            </div>
+
+            <!-- TRYB 2: ZESZYT ODRĘCZNY ZE STRONAMI -->
+            <div id="notebook-workspace" class="notebook-workspace" th:hidden="${noteMode != 'NOTEBOOK'}">
+              <div class="ink-sticky-stack">
+                <!-- Pasek widoczny w trybie pełnoekranowym (tytuł + status zapisu + wyjście) -->
+                <div class="fs-only-bar">
+                  <input type="text" id="nb-fs-title" class="aurora-field fs-title-input" maxlength="160" placeholder="Tytuł zeszytu…" aria-label="Tytuł zeszytu">
+                  <div class="pages-nav-right">
+                    <span id="nb-fs-save-status" class="note-guide"></span>
+                    <button type="button" id="nb-fs-save-btn" class="btn btn-secondary btn-compact">Zapisz zeszyt</button>
+                    <button type="button" id="nb-fs-index-btn" class="btn btn-secondary btn-compact">Zapisz w bazie wiedzy</button>
+                    <button type="button" id="nb-exit-fullscreen-btn" class="btn btn-compact">✕ Zamknij pełny ekran</button>
+                  </div>
+                </div>
+
+                <!-- Przybornik rysika -->
+                <div class="ink-dock" role="toolbar" aria-label="Przybornik rysika">
+                  <!-- Narzędzia -->
+                  <div class="ink-cluster" role="group" aria-label="Narzędzie rysowania">
+                    <button type="button" data-nb-tool="PEN" aria-pressed="true" class="ink-tool-btn">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                      <span>Pióro</span>
+                    </button>
+                    <button type="button" data-nb-tool="HIGHLIGHTER" aria-pressed="false" class="ink-tool-btn">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+                      <span>Zakreślacz</span>
+                    </button>
+                    <button type="button" data-nb-tool="ERASER" aria-pressed="false" class="ink-tool-btn">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                      <span>Gumka</span>
+                    </button>
+                    <button type="button" data-nb-tool="TEXT" aria-pressed="false" class="ink-tool-btn" title="Kliknij na kartce, aby dodać lub edytować tekst (T)">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>
+                      <span>Tekst</span>
+                    </button>
+                    <button type="button" data-nb-tool="PAN" aria-pressed="false" class="ink-tool-btn" title="Przesuwanie kartki po przybliżeniu lub przewijanie bez rysowania">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+                      <span>Przesuwaj</span>
+                    </button>
+                  </div>
+
+                  <!-- Kolory + Grubość kreski -->
+                  <div class="ink-group-wrap">
+                    <div class="ink-cluster ink-colors" role="radiogroup" aria-label="Kolor tuszu">
+                      <button type="button" data-nb-color="#28231e" aria-checked="true" class="ink-color-btn" style="background:#28231e" title="Czarny / grafit" aria-label="Czarny / grafit"></button>
+                      <button type="button" data-nb-color="#1d4ed8" aria-checked="false" class="ink-color-btn" style="background:#1d4ed8" title="Niebieski długopis" aria-label="Niebieski długopis"></button>
+                      <button type="button" data-nb-color="#dc2626" aria-checked="false" class="ink-color-btn" style="background:#dc2626" title="Czerwony" aria-label="Czerwony"></button>
+                      <button type="button" data-nb-color="#15803d" aria-checked="false" class="ink-color-btn" style="background:#15803d" title="Zielony" aria-label="Zielony"></button>
+                      <button type="button" data-nb-color="#eab308" aria-checked="false" class="ink-color-btn" style="background:#eab308" title="Żółty" aria-label="Żółty"></button>
+                      <button type="button" data-nb-color="#7c3aed" aria-checked="false" class="ink-color-btn" style="background:#7c3aed" title="Fioletowy" aria-label="Fioletowy"></button>
+                      <label class="ink-custom-color" id="custom-color-wrap" title="Własny kolor tuszu">
+                        <span class="ink-custom-preview" id="custom-color-preview" style="background:#0d9488"></span>
+                        <input type="color" id="nb-custom-color" value="#0d9488" aria-label="Własny kolor tuszu">
+                      </label>
+                    </div>
+
+                    <div class="ink-cluster" role="group" aria-label="Grubość linii">
+                      <button type="button" data-nb-width="2" aria-checked="false" class="ink-size-btn" title="Cienka kreska (2 px)" aria-label="Cienka kreska">
+                        <span class="ink-size-dot" style="width:4px;height:4px"></span>
+                      </button>
+                      <button type="button" data-nb-width="4.5" aria-checked="true" class="ink-size-btn" title="Średnia kreska (4.5 px)" aria-label="Średnia kreska">
+                        <span class="ink-size-dot" style="width:7px;height:7px"></span>
+                      </button>
+                      <button type="button" data-nb-width="8" aria-checked="false" class="ink-size-btn" title="Gruba kreska (8 px)" aria-label="Gruba kreska">
+                        <span class="ink-size-dot" style="width:11px;height:11px"></span>
+                      </button>
+                      <button type="button" data-nb-width="13" aria-checked="false" class="ink-size-btn" title="Bardzo gruba kreska (13 px)" aria-label="Bardzo gruba kreska">
+                        <span class="ink-size-dot" style="width:15px;height:15px"></span>
+                      </button>
+                      <label class="ink-width-slider-wrap" title="Płynna zmiana grubości linii">
+                        <input type="range" id="nb-width-slider" class="ink-width-slider" min="1" max="20" step="0.5" value="4.5" aria-label="Dokładna grubość linii">
+                        <span id="nb-width-readout" class="ink-width-readout">4.5 px</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Wzór całego zeszytu + Cofnij / Ponów / Wyczyść -->
+                  <div class="ink-group-wrap">
+                    <div class="ink-cluster" role="radiogroup" aria-label="Wzór kartek w całym zeszycie">
+                      <button type="button" data-nb-pattern="GRID" aria-checked="true" class="ink-paper-btn" title="Kratka na wszystkich stronach zeszytu">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+                        <span>Kratka</span>
+                      </button>
+                      <button type="button" data-nb-pattern="LINED" aria-checked="false" class="ink-paper-btn" title="Linie na wszystkich stronach zeszytu">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h10"/></svg>
+                        <span>Linie</span>
+                      </button>
+                      <button type="button" data-nb-pattern="PLAIN" aria-checked="false" class="ink-paper-btn" title="Gładkie kartki w całym zeszycie">
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                        <span>Gładki</span>
+                      </button>
+                    </div>
+
+                    <div class="ink-cluster">
+                      <button type="button" id="nb-undo" class="ink-icon-action" title="Cofnij na tej stronie" aria-label="Cofnij" disabled>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                      </button>
+                      <button type="button" id="nb-redo" class="ink-icon-action" title="Ponów na tej stronie" aria-label="Ponów" disabled>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+                      </button>
+                      <button type="button" id="nb-clear-page" class="ink-icon-action" title="Wyczyść bieżącą stronę" aria-label="Wyczyść bieżącą stronę" disabled>
+                        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="m5 7 1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/><path d="m10 11 4 4m0-4-4 4"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Pasek stron i powiększenia zeszytu -->
+                <div class="notebook-pages-bar" aria-label="Strony i powiększenie zeszytu">
+                  <div class="pages-nav-left">
+                    <button type="button" id="nb-prev-page" class="page-step-btn" title="Poprzednia strona" aria-label="Poprzednia strona">‹</button>
+                    <div id="nb-page-pills" class="page-pills"></div>
+                    <button type="button" id="nb-next-page" class="page-step-btn" title="Następna strona" aria-label="Następna strona">›</button>
+                    <span id="nb-page-indicator" class="note-guide" style="font-weight:680;margin-left:4px">Strona 1 z 1</span>
+                  </div>
+                  <div class="pages-nav-right">
+                    <div class="zoom-cluster" role="group" aria-label="Powiększenie kartki">
+                      <button type="button" id="nb-zoom-out" class="zoom-step-btn" title="Oddal kartkę (Ctrl −)" aria-label="Oddal kartkę">−</button>
+                      <button type="button" id="nb-zoom-reset" class="zoom-readout-btn" title="Dopasuj do 100% i wyśrodkuj (Ctrl 0)" aria-label="Przywróć powiększenie 100%">100%</button>
+                      <button type="button" id="nb-zoom-in" class="zoom-step-btn" title="Przybliż kartkę (Ctrl +)" aria-label="Przybliż kartkę">＋</button>
+                    </div>
+                    <button type="button" id="nb-add-page" class="btn btn-secondary btn-compact">＋ Dodaj stronę</button>
+                    <button type="button" id="nb-delete-page" class="btn btn-secondary btn-compact btn-delete-page" title="Usuń bieżącą stronę" aria-label="Usuń bieżącą stronę">
+                      <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>
+                    </button>
+                    <button type="button" id="nb-fullscreen-btn" class="btn btn-secondary btn-compact" aria-pressed="false" title="Tryb pełnoekranowy bez przesuwania strony">
+                      <svg id="nb-fs-icon-enter" class="icon icon-sm" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                      <svg id="nb-fs-icon-exit" class="icon icon-sm" viewBox="0 0 24 24" hidden><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+                      <span id="nb-fs-btn-label">Pełny ekran</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="notebook-canvas-stage">
+                <canvas id="notebook-canvas" width="1000" height="620" aria-label="Kartka zeszytu"></canvas>
+                <textarea id="nb-text-editor" class="nb-text-editor" rows="1" spellcheck="true" aria-label="Tekst na kartce" hidden></textarea>
+              </div>
+            </div>
+
+            <div class="note-actions">
+              <div class="note-actions-left">
+                <button class="btn" type="submit" id="primary-save-btn" th:text="${noteMode == 'NOTEBOOK' ? 'Zapisz zeszyt' : 'Zapisz'}">Zapisz</button>
+                <button class="btn btn-secondary" type="submit" id="index-save-btn" data-index="true">Zapisz i dodaj do bazy wiedzy</button>
+                <a class="btn btn-secondary" id="note-export" th:hidden="${noteId == null}" th:href="${noteId != null} ? @{/api/notes/{id}/export(id=${noteId})} : null">Eksportuj .dcs</a>
+              </div>
+              <p id="editor-guide" class="note-guide" th:text="${noteMode == 'NOTEBOOK' ? 'Wzór kartki jest wspólny dla całego zeszytu. Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl+V wkleja obraz, Ctrl+Z cofa.' : 'Notatkę tekstową możesz od razu dodać jako źródło do Bazy wiedzy AI.'}">Notatkę tekstową możesz od razu dodać jako źródło do Bazy wiedzy AI.</p>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<dialog id="confirm-dialog" aria-labelledby="confirm-delete-title" aria-describedby="confirm-delete-description">
+  <div class="modal-top">
+    <div class="delete-heading">
+      <span class="delete-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6"/></svg>
+      </span>
+      <h2 id="confirm-delete-title" tabindex="-1" autofocus>Usunąć tę notatkę?</h2>
+    </div>
+    <button class="icon-btn" type="button" data-close aria-label="Zamknij potwierdzenie usunięcia">×</button>
+  </div>
+  <div class="confirm-content">
+    <p class="server-error" role="alert" data-form-error hidden></p>
+    <div class="delete-item-name">
+      <span id="confirm-delete-label">Wybrana notatka</span>
+      <strong id="confirm-delete-name"></strong>
+    </div>
+    <p id="confirm-delete-description">Usuniesz notatkę wraz z jej źródłem w bazie wiedzy. Tej operacji nie można cofnąć.</p>
+  </div>
+  <div class="modal-bottom">
+    <button class="btn btn-secondary" type="button" data-close>Anuluj</button>
+    <button class="btn btn-danger" id="confirm-delete-submit" type="button">Usuń notatkę</button>
+  </div>
+</dialog>
+
+<template id="note-row-template">
+  <div class="nav-link file-row">
+    <a>
+      <span class="note-mode-badge" aria-hidden="true"></span>
+      <span class="note-row-title">Notatka</span>
+    </a>
+    <button type="button" class="icon-btn" aria-label="Usuń notatkę" title="Usuń notatkę">×</button>
+  </div>
+</template>
+
+<script th:src="@{/learnauditor-status.js}" src="/learnauditor-status.js" defer></script>
+<script>
+(() => {
+    'use strict';
+
+    const MAX_PAGES = 50;
+    const MAX_STROKES_PER_PAGE = 800;
+    const MAX_POINTS_PER_STROKE = 10000;
+    const SHEET_W = 1000;
+    const SHEET_H = 620;
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 4;
+    const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4];
+    const SVG_TEXT_BADGE = '<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>';
+    const SVG_NOTEBOOK_BADGE = '<svg viewBox="0 0 24 24"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+    const PATTERN_LABELS = {
+        GRID: 'Zeszyt w kratkę',
+        LINED: 'Zeszyt w linię',
+        PLAIN: 'Zeszyt gładki'
+    };
+
+    const csrfHeader = document.querySelector('meta[name="csrf-header"]')?.content || '';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const menuToggle = document.getElementById('menuToggle');
+    const menuButton = document.getElementById('menuButton');
+    const topbarNoteTitle = document.getElementById('topbar-note-title');
+    const globalFeedback = document.getElementById('global-feedback');
+    const modeChooser = document.getElementById('mode-chooser');
+    const editorShell = document.getElementById('editor-shell');
+    const changeModeBtn = document.getElementById('change-mode-btn');
+    const iconModeText = document.getElementById('icon-mode-text');
+    const iconModeNotebook = document.getElementById('icon-mode-notebook');
+    const pageHeading = document.getElementById('page-heading');
+    const notebookSummary = document.getElementById('notebook-summary');
+    const saveStatus = document.getElementById('save-status');
+    const noteFeedback = document.getElementById('note-feedback');
+
+    const form = document.getElementById('note-form');
+    const noteId = form.elements.namedItem('id');
+    const revision = form.elements.namedItem('revision');
+    const modeInput = form.elements.namedItem('mode');
+    const title = form.elements.namedItem('title');
+    const titleLabel = document.getElementById('title-label');
+    const textWorkspace = document.getElementById('text-workspace');
+    const noteText = document.getElementById('note-text');
+    const wordCounter = document.getElementById('word-counter');
+    const notebookWorkspace = document.getElementById('notebook-workspace');
+    const primarySaveBtn = document.getElementById('primary-save-btn');
+    const indexSaveBtn = document.getElementById('index-save-btn');
+    const exportLink = document.getElementById('note-export');
+    const editorGuide = document.getElementById('editor-guide');
+
+    const noteList = document.getElementById('note-list');
+    const noteRowTemplate = document.getElementById('note-row-template');
+    const importInput = document.getElementById('import-input');
+    const importLabel = document.getElementById('import-label');
+    const importLabelText = document.getElementById('import-label-text');
+
+    const canvas = document.getElementById('notebook-canvas');
+    const canvasStage = canvas.parentElement;
+    let ctx = canvas.getContext("2d");
+    const mainCtx = ctx;
+    const prevPageBtn = document.getElementById('nb-prev-page');
+    const nextPageBtn = document.getElementById('nb-next-page');
+    const pagePills = document.getElementById('nb-page-pills');
+    const pageIndicator = document.getElementById('nb-page-indicator');
+    const zoomOutBtn = document.getElementById('nb-zoom-out');
+    const zoomResetBtn = document.getElementById('nb-zoom-reset');
+    const zoomInBtn = document.getElementById('nb-zoom-in');
+    const addPageBtn = document.getElementById('nb-add-page');
+    const deletePageBtn = document.getElementById('nb-delete-page');
+    const undoBtn = document.getElementById('nb-undo');
+    const redoBtn = document.getElementById('nb-redo');
+    const clearPageBtn = document.getElementById('nb-clear-page');
+    const widthSlider = document.getElementById('nb-width-slider');
+    const widthReadout = document.getElementById('nb-width-readout');
+    const customColorInput = document.getElementById('nb-custom-color');
+    const customColorWrap = document.getElementById('custom-color-wrap');
+    const customColorPreview = document.getElementById('custom-color-preview');
+    const fullscreenBtn = document.getElementById('nb-fullscreen-btn');
+    const exitFullscreenBtn = document.getElementById('nb-exit-fullscreen-btn');
+    const fsIconEnter = document.getElementById('nb-fs-icon-enter');
+    const fsIconExit = document.getElementById('nb-fs-icon-exit');
+    const fsBtnLabel = document.getElementById('nb-fs-btn-label');
+    const fsTitleInput = document.getElementById('nb-fs-title');
+    const fsSaveStatus = document.getElementById('nb-fs-save-status');
+    const fsSaveBtn = document.getElementById('nb-fs-save-btn');
+    const fsIndexBtn = document.getElementById('nb-fs-index-btn');
+
+    const confirmDialog = document.getElementById('confirm-dialog');
+    const confirmDeleteTitle = document.getElementById('confirm-delete-title');
+    const confirmDeleteLabel = document.getElementById('confirm-delete-label');
+    const confirmDeleteName = document.getElementById('confirm-delete-name');
+    const confirmDeleteDescription = document.getElementById('confirm-delete-description');
+    const confirmDeleteSubmit = document.getElementById('confirm-delete-submit');
+    const confirmDeleteError = confirmDialog.querySelector('[data-form-error]');
+
+    let editVersion = 0;
+    let savedVersion = 0;
+    let saveTimer;
+    let saving = false;
+    let navigatingAway = false;
+    let pendingManualSave = null;
+    let pendingConfirmAction = null;
+    let isDeleting = false;
+
+    // Stan zeszytu i kamery (zoom + przesuwanie jak w OneNote)
+    let notebookPattern = document.getElementById('initial-pattern').value || 'GRID';
+    let notebookPaperColor = document.getElementById('initial-paper-color').value || '#fffaf1';
+    let pages = [];
+    let currentPage = 0;
+    let currentTool = 'PEN';
+    let currentColor = '#28231e';
+    let currentWidth = 4.5;
+    let activeGesture = null;
+    let isNotebookFullscreen = false;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isSpacePan = false;
+    let panSession = null;
+    const activeTouches = new Map();
+    let pinchSession = null;
+    let multiTouchLock = false;
+    let safariGestureBaseZoom = 1;
+
+    function setStatusText(text, isError = false) {
+        saveStatus.textContent = text;
+        saveStatus.classList.toggle('error', Boolean(isError));
+        fsSaveStatus.textContent = text;
+        fsSaveStatus.style.color = isError ? 'var(--danger)' : 'var(--muted)';
+    }
+
+    function getStageMetrics() {
+        const rect = canvas.getBoundingClientRect();
+        const stageW = Math.max(1, rect.width || SHEET_W);
+        const stageH = Math.max(1, rect.height || SHEET_H);
+        const fitPad = isNotebookFullscreen ? 10 : 0;
+        const baseScale = Math.min(
+            Math.max(1, stageW - fitPad * 2) / SHEET_W,
+            Math.max(1, stageH - fitPad * 2) / SHEET_H
+        );
+        const scale = baseScale * zoom;
+        const sheetPxW = SHEET_W * scale;
+        const sheetPxH = SHEET_H * scale;
+        const originX = (stageW - sheetPxW) / 2 + panX;
+        const originY = (stageH - sheetPxH) / 2 + panY;
+        return { rect, stageW, stageH, baseScale, scale, sheetPxW, sheetPxH, originX, originY };
+    }
+
+    function clampCamera() {
+        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
+        const { stageW, stageH, baseScale } = getStageMetrics();
+        const scale = baseScale * zoom;
+        const sheetPxW = SHEET_W * scale;
+        const sheetPxH = SHEET_H * scale;
+
+        if (zoom <= 1.001 && !isNotebookFullscreen && Math.abs(panX) < 0.5 && Math.abs(panY) < 0.5) {
+            panX = 0;
+            panY = 0;
+            return;
+        }
+        const extraMarginX = zoom > 1.001 ? stageW * 0.24 : stageW * 0.1;
+        const extraMarginY = zoom > 1.001 ? stageH * 0.24 : stageH * 0.1;
+        const maxPanX = Math.max(0, (sheetPxW - stageW) / 2 + extraMarginX);
+        const maxPanY = Math.max(0, (sheetPxH - stageH) / 2 + extraMarginY);
+        panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+        panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+    }
+
+    function syncCanvasInteractionState() {
+        const sheetPanReady = currentTool === 'PAN' || isSpacePan;
+        const nativePageScroll = currentTool === 'PAN' && !isSpacePan && zoom <= 1.001 && !isNotebookFullscreen;
+        canvas.toggleAttribute('data-panning', sheetPanReady);
+        canvas.toggleAttribute('data-pan-active', Boolean(panSession || pinchSession));
+        canvas.toggleAttribute('data-page-scroll', nativePageScroll);
+        canvas.toggleAttribute('data-text-tool', currentTool === 'TEXT' && !sheetPanReady);
+    }
+
+    function setZoomAt(targetZoom, clientX, clientY) {
+        const m = getStageMetrics();
+        const vx = (clientX ?? (m.rect.left + m.stageW / 2)) - m.rect.left;
+        const vy = (clientY ?? (m.rect.top + m.stageH / 2)) - m.rect.top;
+        const sx = (vx - m.originX) / m.scale;
+        const sy = (vy - m.originY) / m.scale;
+
+        zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom));
+        const newScale = m.baseScale * zoom;
+        panX = vx - sx * newScale - (m.stageW - SHEET_W * newScale) / 2;
+        panY = vy - sy * newScale - (m.stageH - SHEET_H * newScale) / 2;
+        clampCamera();
+        syncCanvasInteractionState();
+        renderNotebookPage();
+    }
+
+    function resetZoom() {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+        syncCanvasInteractionState();
+        renderNotebookPage();
+    }
+
+    function stepZoom(direction) {
+        const eps = 0.015;
+        if (direction > 0) {
+            const next = ZOOM_STEPS.find(step => step > zoom + eps) ?? MAX_ZOOM;
+            setZoomAt(next);
+        } else {
+            const prev = [...ZOOM_STEPS].reverse().find(step => step < zoom - eps) ?? MIN_ZOOM;
+            setZoomAt(prev);
+        }
+    }
+
+    zoomInBtn.addEventListener('click', () => stepZoom(1));
+    zoomOutBtn.addEventListener('click', () => stepZoom(-1));
+    zoomResetBtn.addEventListener('click', resetZoom);
+
+    async function setNotebookFullscreen(enable) {
+        isNotebookFullscreen = Boolean(enable);
+        document.body.classList.toggle('is-notebook-fullscreen', isNotebookFullscreen);
+        fullscreenBtn.setAttribute('aria-pressed', String(isNotebookFullscreen));
+        fsIconEnter.hidden = isNotebookFullscreen;
+        fsIconExit.hidden = !isNotebookFullscreen;
+        fsBtnLabel.textContent = isNotebookFullscreen ? 'Zwiń ekran' : 'Pełny ekran';
+        fsTitleInput.value = title.value;
+
+        const docEl = document.documentElement;
+        const fsActive = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        try {
+            if (isNotebookFullscreen && !fsActive) {
+                if (docEl.requestFullscreen) await docEl.requestFullscreen();
+                else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+            } else if (!isNotebookFullscreen && fsActive) {
+                if (document.exitFullscreen) await document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        } catch {
+            // Na iPadOS / iOS bez natywnego Fullscreen API tryb CSS nadal blokuje cały ekran i przewijanie.
+        }
+        clampCamera();
+        syncCanvasInteractionState();
+        renderNotebookPage();
+    }
+
+    fullscreenBtn.addEventListener('click', () => void setNotebookFullscreen(!isNotebookFullscreen));
+    exitFullscreenBtn.addEventListener('click', () => void setNotebookFullscreen(false));
+    fsSaveBtn.addEventListener('click', () => {
+        clearTimeout(saveTimer);
+        if (saving) {
+            pendingManualSave = { index: false };
+            return;
+        }
+        void saveNote({ index: false, manual: true });
+    });
+    fsIndexBtn.addEventListener('click', () => {
+        clearTimeout(saveTimer);
+        if (saving) {
+            pendingManualSave = { index: true };
+            return;
+        }
+        void saveNote({ index: true, manual: true });
+    });
+
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(evt => {
+        document.addEventListener(evt, () => {
+            const fsActive = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!fsActive && isNotebookFullscreen) {
+                isNotebookFullscreen = false;
+                document.body.classList.remove('is-notebook-fullscreen');
+                fullscreenBtn.setAttribute('aria-pressed', 'false');
+                fsIconEnter.hidden = false;
+                fsIconExit.hidden = true;
+                fsBtnLabel.textContent = 'Pełny ekran';
+                clampCamera();
+                syncCanvasInteractionState();
+                renderNotebookPage();
+            }
+        });
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && isNotebookFullscreen && !confirmDialog.open) {
+            void setNotebookFullscreen(false);
+            return;
+        }
+        if (notebookWorkspace.hidden || confirmDialog.open) return;
+        const inField = Boolean(event.target.closest('input, textarea, [contenteditable="true"]'));
+        if (!inField && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 't') {
+            event.preventDefault();
+            document.querySelector('[data-nb-tool="TEXT"]').click();
+            return;
+        }
+        if (!inField && event.code === 'Space' && !isSpacePan) {
+            event.preventDefault();
+            isSpacePan = true;
+            syncCanvasInteractionState();
+            return;
+        }
+        if ((event.ctrlKey || event.metaKey) && !inField) {
+            const key = event.key.toLowerCase();
+            if (key === 'z' && !event.shiftKey) {
+                event.preventDefault();
+                undoBtn.click();
+            } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+                event.preventDefault();
+                redoBtn.click();
+            } else if (key === 'c') {
+                event.preventDefault();
+                void copyToClipboard();
+            } else if (event.key === '=' || event.key === '+') {
+                event.preventDefault();
+                stepZoom(1);
+            } else if (event.key === '-' || event.key === '_') {
+                event.preventDefault();
+                stepZoom(-1);
+            } else if (event.key === '0') {
+                event.preventDefault();
+                resetZoom();
+            }
+            return;
+        }
+        if (!inField && selectedImage && (event.key === 'Delete' || event.key === 'Backspace')) {
+            event.preventDefault();
+            const page = pages[currentPage];
+            if (page.strokes.includes(selectedImage)) {
+                page.undo.push(page.strokes);
+                page.redo = [];
+                page.strokes = page.strokes.filter(s => s !== selectedImage);
+                selectedImage = null;
+                renderNotebookPage();
+                noteChanged();
+            }
+        }
+    });
+
+    // Schowek: Ctrl/Cmd + V wkleja obraz na kartkę, Ctrl/Cmd + C kopiuje zaznaczony obraz lub całą stronę
+    const MAX_IMAGE_SIDE = 1600;
+    const MAX_IMAGE_DATA = 3_800_000;
+    const imageCache = new Map();
+    let selectedImage = null;
+    let lastPointer = null;
+
+    function getCachedImage(src, onReady) {
+        let img = imageCache.get(src);
+        if (!img) {
+            img = new Image();
+            img.onload = () => onReady?.();
+            img.src = src;
+            imageCache.set(src, img);
+        }
+        return img;
+    }
+
+    function fileToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(blob);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+                const w = Math.max(1, Math.round(img.naturalWidth * scale));
+                const h = Math.max(1, Math.round(img.naturalHeight * scale));
+                const off = document.createElement('canvas');
+                off.width = w;
+                off.height = h;
+                off.getContext('2d').drawImage(img, 0, 0, w, h);
+                let data = off.toDataURL('image/png');
+                if (data.length > MAX_IMAGE_DATA) data = off.toDataURL('image/jpeg', 0.85);
+                if (data.length > MAX_IMAGE_DATA) data = off.toDataURL('image/jpeg', 0.6);
+                if (data.length > MAX_IMAGE_DATA) {
+                    reject(new Error('Obraz jest zbyt duży, żeby wkleić go na kartkę.'));
+                    return;
+                }
+                resolve({ data, w, h });
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                reject(new Error('Nie udało się odczytać obrazu ze schowka.'));
+            };
+            img.src = url;
+        });
+    }
+
+    async function pasteImageBlob(blob) {
+        const page = pages[currentPage];
+        if (page.strokes.length >= MAX_STROKES_PER_PAGE) {
+            setStatusText('Na tej stronie jest już zbyt wiele elementów.', true);
+            return;
+        }
+        try {
+            const { data, w, h } = await fileToDataUrl(blob);
+            // Rozmiar: maks. 45% szerokości / 60% wysokości kartki, z zachowaniem proporcji
+            const fit = Math.min((SHEET_W * 0.45) / w, (SHEET_H * 0.6) / h, 1);
+            const nw = (w * fit) / SHEET_W;
+            const nh = (h * fit) / SHEET_H;
+            const center = lastPointer && lastPointer.inside ? lastPointer : visibleSheetCenter();
+            const x = Math.max(0, Math.min(1 - nw, center.x - nw / 2));
+            const y = Math.max(0, Math.min(1 - nh, center.y - nh / 2));
+            const round = v => Math.round(v * 100000) / 100000;
+            const item = {
+                tool: 'IMAGE',
+                color: '#000000',
+                width: 1,
+                points: [{ x: round(x), y: round(y) }, { x: round(x + nw), y: round(y + nh) }],
+                image: data
+            };
+            getCachedImage(data, () => renderNotebookPage());
+            page.undo.push(page.strokes);
+            page.redo = [];
+            page.strokes = [...page.strokes, item];
+            selectedImage = item;
+            renderNotebookPage();
+            noteChanged();
+        } catch (error) {
+            setStatusText(error.message, true);
+        }
+    }
+
+    function visibleSheetCenter() {
+        const m = getStageMetrics();
+        return {
+            x: Math.max(0, Math.min(1, (m.stageW / 2 - m.originX) / m.sheetPxW)),
+            y: Math.max(0, Math.min(1, (m.stageH / 2 - m.originY) / m.sheetPxH))
+        };
+    }
+
+    document.addEventListener('paste', event => {
+        if (notebookWorkspace.hidden || modeInput.value !== 'NOTEBOOK' || confirmDialog.open) return;
+        if (event.target.closest?.('input, textarea, [contenteditable="true"]')) return;
+        const item = Array.from(event.clipboardData?.items || []).find(i => i.kind === 'file' && i.type.startsWith('image/'));
+        if (!item) return;
+        event.preventDefault();
+        const blob = item.getAsFile();
+        if (blob) void pasteImageBlob(blob);
+    });
+
+    function renderPageToCanvas(scale) {
+        const off = document.createElement('canvas');
+        off.width = Math.round(SHEET_W * scale);
+        off.height = Math.round(SHEET_H * scale);
+        const previous = ctx;
+        ctx = off.getContext('2d');
+        try {
+            ctx.scale(scale, scale);
+            drawSheetBackground();
+            pages[currentPage].strokes.forEach(drawStroke);
+        } finally {
+            ctx = previous;
+        }
+        return off;
+    }
+
+    async function copyToClipboard() {
+        if (notebookWorkspace.hidden || modeInput.value !== 'NOTEBOOK') return;
+        if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+            setStatusText('Ta przeglądarka nie pozwala kopiować obrazów do schowka.', true);
+            return;
+        }
+        try {
+            let blob;
+            if (selectedImage && pages[currentPage].strokes.includes(selectedImage)) {
+                const img = getCachedImage(selectedImage.image);
+                const off = document.createElement('canvas');
+                off.width = img.naturalWidth || 1;
+                off.height = img.naturalHeight || 1;
+                off.getContext('2d').drawImage(img, 0, 0);
+                blob = await new Promise(r => off.toBlob(r, 'image/png'));
+            } else {
+                blob = await new Promise(r => renderPageToCanvas(2).toBlob(r, 'image/png'));
+            }
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            setStatusText(selectedImage ? 'Skopiowano obraz do schowka' : `Skopiowano stronę ${currentPage + 1} do schowka`);
+        } catch {
+            setStatusText('Nie udało się skopiować do schowka.', true);
+        }
+    }
+
+    canvas.addEventListener('contextmenu', event => event.preventDefault());
+    canvas.addEventListener('pointermove', event => {
+        lastPointer = normalizedPoint(event);
+    });
+
+
+    document.addEventListener('keyup', event => {
+        if (event.code === 'Space' && isSpacePan) {
+            isSpacePan = false;
+            syncCanvasInteractionState();
+        }
+    });
+
+    window.addEventListener('blur', () => {
+        if (isSpacePan) {
+            isSpacePan = false;
+            syncCanvasInteractionState();
+        }
+    });
+
+    if (window.ResizeObserver) {
+        new ResizeObserver(() => {
+            if (notebookWorkspace.hidden || pages.length === 0) return;
+            clampCamera();
+            renderNotebookPage();
+        }).observe(canvasStage);
+    }
+
+    // Blokada przypadkowego przesuwania strony dłonią na iPadzie w trybie pełnoekranowym
+    notebookWorkspace.addEventListener('touchmove', event => {
+        if (!isNotebookFullscreen) return;
+        if (event.target.closest('.fs-title-input, #nb-width-slider, .page-pills')) return;
+        event.preventDefault();
+    }, { passive: false });
+
+    function updateMenuState() {
+        menuButton.setAttribute('aria-expanded', String(menuToggle.checked));
+    }
+    menuButton.addEventListener('click', () => {
+        menuToggle.checked = !menuToggle.checked;
+        updateMenuState();
+    });
+    menuToggle.addEventListener('change', updateMenuState);
+
+    function showFeedback(message, isError = false) {
+        const target = editorShell.hidden ? globalFeedback : noteFeedback;
+        globalFeedback.hidden = true;
+        noteFeedback.hidden = true;
+        if (!message) return;
+        target.textContent = message;
+        target.hidden = false;
+        target.classList.toggle('error', Boolean(isError));
+        target.setAttribute('role', isError ? 'alert' : 'status');
+    }
+
+    function updateWordCounter() {
+        const trimmed = noteText.value.trim();
+        const count = trimmed ? trimmed.split(/\s+/).length : 0;
+        const label = count === 1 ? 'słowo' : (count >= 2 && count <= 4 ? 'słowa' : 'słów');
+        wordCounter.textContent = `${count} ${label}`;
+    }
+
+    function applyModeUI(mode) {
+        modeInput.value = mode;
+        if (!mode) {
+            modeChooser.hidden = false;
+            editorShell.hidden = true;
+            return;
+        }
+        modeChooser.hidden = true;
+        editorShell.hidden = false;
+        const isNotebook = mode === 'NOTEBOOK';
+        iconModeText.hidden = isNotebook;
+        iconModeNotebook.hidden = !isNotebook;
+        pageHeading.textContent = isNotebook ? 'Zeszyt odręczny' : 'Notatka tekstowa';
+        titleLabel.textContent = isNotebook ? 'Tytuł zeszytu' : 'Tytuł notatki';
+        textWorkspace.hidden = isNotebook;
+        notebookWorkspace.hidden = !isNotebook;
+        notebookSummary.hidden = !isNotebook;
+        primarySaveBtn.textContent = isNotebook ? 'Zapisz zeszyt' : 'Zapisz';
+        editorGuide.textContent = isNotebook
+            ? 'Wzór kartki jest wspólny dla całego zeszytu. Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl+V wkleja obraz, Ctrl+Z cofa.'
+            : 'Notatkę tekstową możesz od razu dodać jako źródło do Bazy wiedzy AI.';
+        changeModeBtn.hidden = Boolean(noteId.value);
+        if (isNotebook) {
+            syncPatternButtons();
+            syncCanvasInteractionState();
+            requestAnimationFrame(() => {
+                clampCamera();
+                renderNotebookPage();
+            });
+        } else {
+            updateWordCounter();
+        }
+    }
+
+    document.querySelectorAll('[data-choose-mode]').forEach(card => {
+        card.addEventListener('click', () => {
+            const chosen = card.dataset.chooseMode;
+            showFeedback('');
+            applyModeUI(chosen);
+            title.focus();
+        });
+    });
+
+    changeModeBtn.addEventListener('click', () => {
+        if (noteId.value) return;
+        clearTimeout(saveTimer);
+        applyModeUI('');
+    });
+
+    // Inicjalizacja stron zeszytu
+    function initPages() {
+        try {
+            const raw = JSON.parse(document.getElementById('initial-pages-json').value || '[]');
+            if (Array.isArray(raw) && raw.length > 0) {
+                pages = raw.slice(0, MAX_PAGES).map(page => ({
+                    strokes: Array.isArray(page.strokes) ? page.strokes : [],
+                    undo: [],
+                    redo: []
+                }));
+            }
+        } catch {
+            pages = [];
+        }
+        if (pages.length === 0) {
+            pages = [{ strokes: [], undo: [], redo: [] }];
+        }
+        currentPage = 0;
+    }
+
+    function syncPatternButtons() {
+        document.querySelectorAll('[data-nb-pattern]').forEach(btn => {
+            btn.setAttribute('aria-checked', String(btn.dataset.nbPattern === notebookPattern));
+        });
+    }
+
+    function drawSheetBackground() {
+        ctx.fillStyle = notebookPaperColor;
+        ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+        if (notebookPattern !== 'PLAIN') {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(40, 35, 30, 0.13)';
+            ctx.lineWidth = 1 / Math.sqrt(Math.max(1, zoom));
+            const spacing = notebookPattern === 'GRID' ? 31 : 40;
+            ctx.beginPath();
+            for (let y = spacing; y < SHEET_H; y += spacing) {
+                ctx.moveTo(0, y + 0.5);
+                ctx.lineTo(SHEET_W, y + 0.5);
+            }
+            if (notebookPattern === 'GRID') {
+                for (let x = spacing; x < SHEET_W; x += spacing) {
+                    ctx.moveTo(x + 0.5, 0);
+                    ctx.lineTo(x + 0.5, SHEET_H);
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(40, 35, 30, 0.36)';
+        ctx.font = '600 12px Inter, -apple-system, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Strona ${currentPage + 1} / ${pages.length}`, SHEET_W - 20, SHEET_H - 16);
+        ctx.restore();
+    }
+
+    function drawStroke(stroke) {
+        if (!stroke.points || stroke.points.length === 0) return;
+        if (stroke.tool === 'TEXT') {
+            if (!stroke.text || (textEdit && textEdit.target === stroke && ctx === mainCtx)) return;
+            const size = Number(stroke.width);
+            ctx.save();
+            ctx.fillStyle = stroke.color;
+            ctx.font = `${size}px Inter, -apple-system, "Segoe UI", sans-serif`;
+            ctx.textBaseline = 'top';
+            stroke.text.split('\n').forEach((line, i) => {
+                ctx.fillText(line, stroke.points[0].x * SHEET_W, stroke.points[0].y * SHEET_H + i * size * 1.25);
+            });
+            ctx.restore();
+            return;
+        }
+        if (stroke.tool === 'IMAGE') {
+            if (!stroke.image || stroke.points.length < 2) return;
+            const img = getCachedImage(stroke.image, () => renderNotebookPage());
+            const [a, b] = stroke.points;
+            const x = a.x * SHEET_W, y = a.y * SHEET_H;
+            const w = (b.x - a.x) * SHEET_W, h = (b.y - a.y) * SHEET_H;
+            if (img.complete && img.naturalWidth) {
+                ctx.drawImage(img, x, y, w, h);
+            }
+            if (stroke === selectedImage && ctx === mainCtx) {
+                ctx.save();
+                ctx.strokeStyle = '#c08a3e';
+                ctx.setLineDash([6 / zoom, 4 / zoom]);
+                ctx.lineWidth = 1.5 / Math.max(0.5, zoom);
+                ctx.strokeRect(x, y, w, h);
+                ctx.restore();
+            }
+            return;
+        }
+        const [first, ...rest] = stroke.points;
+        const startX = first.x * SHEET_W;
+        const startY = first.y * SHEET_H;
+        ctx.save();
+        ctx.globalAlpha = stroke.tool === 'HIGHLIGHTER' ? 0.34 : 1;
+        ctx.lineWidth = Number(stroke.width);
+        ctx.strokeStyle = stroke.color;
+        ctx.fillStyle = stroke.color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        if (rest.length === 0) {
+            ctx.arc(startX, startY, Number(stroke.width) / 2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.moveTo(startX, startY);
+            rest.forEach(pt => ctx.lineTo(pt.x * SHEET_W, pt.y * SHEET_H));
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function renderNotebookPage() {
+        if (pages.length === 0) return;
+        const page = pages[currentPage];
+        const m = getStageMetrics();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        const backingW = Math.max(1, Math.round(m.stageW * dpr));
+        const backingH = Math.max(1, Math.round(m.stageH * dpr));
+        if (canvas.width !== backingW || canvas.height !== backingH) {
+            canvas.width = backingW;
+            canvas.height = backingH;
+        }
+
+        ctx.save();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = '#12100d';
+        ctx.fillRect(0, 0, m.stageW, m.stageH);
+
+        ctx.save();
+        ctx.translate(m.originX, m.originY);
+        ctx.scale(m.scale, m.scale);
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 24 / m.scale;
+        ctx.shadowOffsetY = 8 / m.scale;
+        ctx.fillStyle = notebookPaperColor;
+        ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, SHEET_W, SHEET_H);
+        ctx.clip();
+        drawSheetBackground();
+        page.strokes.forEach(drawStroke);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(40, 35, 30, 0.18)';
+        ctx.lineWidth = 1 / m.scale;
+        ctx.strokeRect(0, 0, SHEET_W, SHEET_H);
+
+        ctx.restore();
+        ctx.restore();
+        updateNotebookControls();
+        positionTextEditor();
+    }
+
+    function updateNotebookControls() {
+        const page = pages[currentPage];
+        const busy = Boolean(activeGesture);
+        prevPageBtn.disabled = busy || currentPage === 0;
+        nextPageBtn.disabled = busy || currentPage === pages.length - 1;
+        addPageBtn.disabled = busy || pages.length >= MAX_PAGES;
+        deletePageBtn.disabled = busy || pages.length <= 1;
+        undoBtn.disabled = busy || page.undo.length === 0;
+        redoBtn.disabled = busy || page.redo.length === 0;
+        clearPageBtn.disabled = busy || page.strokes.length === 0;
+
+        const pct = Math.round(zoom * 100);
+        zoomResetBtn.textContent = `${pct}%`;
+        zoomResetBtn.dataset.zoomed = String(Math.abs(zoom - 1) > 0.005 || Math.abs(panX) > 1 || Math.abs(panY) > 1);
+        zoomOutBtn.disabled = zoom <= MIN_ZOOM + 0.005;
+        zoomInBtn.disabled = zoom >= MAX_ZOOM - 0.005;
+
+        pageIndicator.textContent = `Strona ${currentPage + 1} z ${pages.length}`;
+        const pageWord = pages.length === 1 ? 'strona' : (pages.length >= 2 && pages.length <= 4 ? 'strony' : 'stron');
+        notebookSummary.textContent = `${PATTERN_LABELS[notebookPattern] || 'Zeszyt'} · ${pages.length} ${pageWord}`;
+
+        pagePills.replaceChildren();
+        pages.forEach((_, idx) => {
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = 'page-pill' + (idx === currentPage ? ' active' : '');
+            pill.textContent = String(idx + 1);
+            pill.setAttribute('aria-label', `Strona ${idx + 1}`);
+            if (idx === currentPage) pill.setAttribute('aria-current', 'page');
+            pill.disabled = busy;
+            pill.addEventListener('click', () => {
+                if (activeGesture || currentPage === idx) return;
+                currentPage = idx;
+                renderNotebookPage();
+            });
+            pagePills.appendChild(pill);
+            if (idx === currentPage && pagePills.scrollWidth > pagePills.clientWidth) {
+                pagePills.scrollLeft = Math.max(0, pill.offsetLeft - (pagePills.clientWidth - pill.clientWidth) / 2);
+            }
+        });
+    }
+
+    function normalizedPoint(event) {
+        const m = getStageMetrics();
+        const rawX = (event.clientX - m.rect.left - m.originX) / m.sheetPxW;
+        const rawY = (event.clientY - m.rect.top - m.originY) / m.sheetPxH;
+        const clampRound = value => Math.round(Math.max(0, Math.min(1, value)) * 100000) / 100000;
+        return {
+            x: clampRound(rawX),
+            y: clampRound(rawY),
+            inside: rawX >= 0 && rawX <= 1 && rawY >= 0 && rawY <= 1
+        };
+    }
+
+    // Pole tekstowe na kartce (narzędzie „Tekst”)
+    const textEditor = document.getElementById('nb-text-editor');
+    let textEdit = null; // { target: stroke|null, x, y }
+
+    function currentTextSize() {
+        return Math.min(36, Math.max(12, Math.round(currentWidth * 4)));
+    }
+
+    function textBounds(stroke) {
+        const size = Number(stroke.width);
+        const lines = (stroke.text || '').split('\n');
+        mainCtx.save();
+        mainCtx.font = `${size}px Inter, -apple-system, "Segoe UI", sans-serif`;
+        const maxW = Math.max(...lines.map(l => mainCtx.measureText(l).width), size * 0.5);
+        mainCtx.restore();
+        const x0 = stroke.points[0].x, y0 = stroke.points[0].y;
+        return { x0, y0, x1: x0 + maxW / SHEET_W, y1: y0 + (lines.length * size * 1.25) / SHEET_H };
+    }
+
+    function textAt(point) {
+        const strokes = pages[currentPage].strokes;
+        for (let i = strokes.length - 1; i >= 0; i--) {
+            const s = strokes[i];
+            if (s.tool === 'TEXT' && touchesStroke(s, point)) return s;
+        }
+        return null;
+    }
+
+    function positionTextEditor() {
+        if (!textEdit) return;
+        const m = getStageMetrics();
+        const size = Number(textEdit.size) * m.scale;
+        textEditor.style.left = `${m.originX + textEdit.x * m.sheetPxW - 2}px`;
+        textEditor.style.top = `${m.originY + textEdit.y * m.sheetPxH - 2}px`;
+        textEditor.style.fontSize = `${size}px`;
+        textEditor.style.color = textEdit.color;
+        textEditor.style.height = 'auto';
+        textEditor.style.width = 'auto';
+        textEditor.style.height = `${textEditor.scrollHeight + 2}px`;
+        textEditor.style.width = `${Math.max(40, textEditor.scrollWidth + size)}px`;
+    }
+
+    function openTextEditor(point) {
+        const hit = textAt(point);
+        textEdit = hit
+            ? { target: hit, x: hit.points[0].x, y: hit.points[0].y, size: Number(hit.width), color: hit.color }
+            : { target: null, x: point.x, y: point.y, size: currentTextSize(), color: currentColor };
+        textEditor.value = hit ? hit.text : '';
+        textEditor.hidden = false;
+        renderNotebookPage();
+        requestAnimationFrame(() => {
+            textEditor.focus();
+            if (hit) textEditor.setSelectionRange(textEditor.value.length, textEditor.value.length);
+        });
+    }
+
+    function commitTextEditor(cancel = false) {
+        if (!textEdit) return;
+        const edit = textEdit;
+        textEdit = null;
+        textEditor.hidden = true;
+        const value = textEditor.value.replace(/\s+$/, '').slice(0, 5000);
+        const page = pages[currentPage];
+        if (!cancel) {
+            const round = v => Math.round(v * 100000) / 100000;
+            const item = value.trim() ? {
+                tool: 'TEXT',
+                color: edit.color,
+                width: edit.size,
+                points: [{ x: round(edit.x), y: round(edit.y) }],
+                text: value
+            } : null;
+            const changed = edit.target
+                ? (!item || item.text !== edit.target.text || item.color !== edit.target.color || item.width !== Number(edit.target.width))
+                : Boolean(item);
+            if (changed && (edit.target || page.strokes.length < MAX_STROKES_PER_PAGE)) {
+                page.undo.push(page.strokes);
+                page.redo = [];
+                page.strokes = edit.target
+                    ? page.strokes.flatMap(s => s === edit.target ? (item ? [item] : []) : [s])
+                    : [...page.strokes, item];
+                noteChanged();
+            }
+        }
+        textEditor.value = '';
+        renderNotebookPage();
+    }
+
+    textEditor.addEventListener('input', positionTextEditor);
+    textEditor.addEventListener('blur', () => commitTextEditor());
+    textEditor.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            commitTextEditor(true);
+        } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            textEditor.blur();
+        }
+    });
+    textEditor.addEventListener('pointerdown', event => event.stopPropagation());
+
+    function imageAt(point) {
+        const strokes = pages[currentPage].strokes;
+        for (let i = strokes.length - 1; i >= 0; i--) {
+            const s = strokes[i];
+            if (s.tool === 'IMAGE' && s.points.length >= 2
+                && point.x >= s.points[0].x && point.x <= s.points[1].x
+                && point.y >= s.points[0].y && point.y <= s.points[1].y) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    function touchesStroke(stroke, point) {
+        if (stroke.tool === 'TEXT') {
+            const b = textBounds(stroke);
+            return point.x >= b.x0 && point.x <= b.x1 && point.y >= b.y0 && point.y <= b.y1;
+        }
+        if (stroke.tool === 'IMAGE') {
+            return stroke.points.length >= 2
+                && point.x >= stroke.points[0].x && point.x <= stroke.points[1].x
+                && point.y >= stroke.points[0].y && point.y <= stroke.points[1].y;
+        }
+        const eraserMargin = 12 / Math.max(1, zoom);
+        return stroke.points.some((end, index) => {
+            const start = stroke.points[Math.max(0, index - 1)];
+            const dx = (end.x - start.x) * SHEET_W;
+            const dy = (end.y - start.y) * SHEET_H;
+            const px = (point.x - start.x) * SHEET_W;
+            const py = (point.y - start.y) * SHEET_H;
+            const lengthSquared = dx * dx + dy * dy;
+            const fraction = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, (px * dx + py * dy) / lengthSquared));
+            return Math.hypot(px - fraction * dx, py - fraction * dy) <= Number(stroke.width) / 2 + eraserMargin;
+        });
+    }
+
+    // Narzędzia przybornika
+    document.querySelectorAll('[data-nb-tool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (activeGesture) return;
+            currentTool = btn.dataset.nbTool;
+            syncCanvasInteractionState();
+            document.querySelectorAll('[data-nb-tool]').forEach(item => {
+                item.setAttribute('aria-pressed', String(item === btn));
+            });
+        });
+    });
+
+    document.querySelectorAll('[data-nb-color]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            currentColor = btn.dataset.nbColor;
+            if (textEdit) { textEdit.color = currentColor; positionTextEditor(); textEditor.focus(); }
+            customColorWrap.dataset.active = 'false';
+            document.querySelectorAll('[data-nb-color]').forEach(item => {
+                item.setAttribute('aria-checked', String(item === btn));
+            });
+            if (currentTool === 'ERASER' || currentTool === 'PAN') {
+                document.querySelector('[data-nb-tool="PEN"]').click();
+            }
+        });
+    });
+
+    customColorInput.addEventListener('input', () => {
+        currentColor = customColorInput.value;
+        if (textEdit) { textEdit.color = currentColor; positionTextEditor(); }
+        customColorPreview.style.background = currentColor;
+        customColorWrap.dataset.active = 'true';
+        document.querySelectorAll('[data-nb-color]').forEach(item => item.setAttribute('aria-checked', 'false'));
+        if (currentTool === 'ERASER' || currentTool === 'PAN') {
+            document.querySelector('[data-nb-tool="PEN"]').click();
+        }
+    });
+
+    function applyStrokeWidth(nextWidth) {
+        currentWidth = Math.max(1, Math.min(20, Math.round(Number(nextWidth) * 2) / 2));
+        if (textEdit) { textEdit.size = currentTextSize(); positionTextEditor(); }
+        widthSlider.value = String(currentWidth);
+        const formatted = Number.isInteger(currentWidth) ? String(currentWidth) : currentWidth.toFixed(1);
+        widthReadout.textContent = `${formatted} px`;
+        document.querySelectorAll('[data-nb-width]').forEach(item => {
+            item.setAttribute('aria-checked', String(Math.abs(Number(item.dataset.nbWidth) - currentWidth) < 0.05));
+        });
+        if (currentTool === 'ERASER' || currentTool === 'PAN') {
+            document.querySelector('[data-nb-tool="PEN"]').click();
+        }
+    }
+
+    document.querySelectorAll('[data-nb-width]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            applyStrokeWidth(btn.dataset.nbWidth);
+        });
+    });
+
+    widthSlider.addEventListener('input', () => {
+        applyStrokeWidth(widthSlider.value);
+    });
+
+    document.querySelectorAll('[data-nb-pattern]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (notebookPattern === btn.dataset.nbPattern) return;
+            notebookPattern = btn.dataset.nbPattern;
+            syncPatternButtons();
+            renderNotebookPage();
+            noteChanged();
+        });
+    });
+
+    undoBtn.addEventListener('click', () => {
+        const page = pages[currentPage];
+        if (activeGesture || page.undo.length === 0) return;
+        page.redo.push(page.strokes);
+        page.strokes = page.undo.pop();
+        renderNotebookPage();
+        noteChanged();
+    });
+
+    redoBtn.addEventListener('click', () => {
+        const page = pages[currentPage];
+        if (activeGesture || page.redo.length === 0) return;
+        page.undo.push(page.strokes);
+        page.strokes = page.redo.pop();
+        renderNotebookPage();
+        noteChanged();
+    });
+
+    clearPageBtn.addEventListener('click', () => {
+        const page = pages[currentPage];
+        if (activeGesture || page.strokes.length === 0) return;
+        openConfirmDialog({
+            title: 'Wyczyścić tę stronę zeszytu?',
+            label: 'Bieżąca strona',
+            name: `Strona ${currentPage + 1} z ${pages.length}`,
+            description: 'Wszystkie odręczne zapiski z tej kartki zostaną usunięte (w razie potrzeby użyjesz przycisku Cofnij).',
+            submitLabel: 'Wyczyść stronę',
+            onConfirm: async () => {
+                page.undo.push(page.strokes);
+                page.redo = [];
+                page.strokes = [];
+                renderNotebookPage();
+                noteChanged();
+                confirmDialog.close();
+            }
+        });
+    });
+
+    prevPageBtn.addEventListener('click', () => {
+        if (!activeGesture && currentPage > 0) {
+            currentPage--;
+            renderNotebookPage();
+        }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+        if (!activeGesture && currentPage < pages.length - 1) {
+            currentPage++;
+            renderNotebookPage();
+        }
+    });
+
+    addPageBtn.addEventListener('click', () => {
+        if (activeGesture || pages.length >= MAX_PAGES) return;
+        pages.splice(currentPage + 1, 0, { strokes: [], undo: [], redo: [] });
+        currentPage++;
+        renderNotebookPage();
+        noteChanged();
+    });
+
+    function removeCurrentNotebookPage() {
+        if (pages.length <= 1) return;
+        pages.splice(currentPage, 1);
+        if (currentPage >= pages.length) currentPage = pages.length - 1;
+        renderNotebookPage();
+        noteChanged();
+    }
+
+    deletePageBtn.addEventListener('click', () => {
+        if (activeGesture || pages.length <= 1) return;
+        const page = pages[currentPage];
+        if (page.strokes.length === 0) {
+            removeCurrentNotebookPage();
+            return;
+        }
+        openConfirmDialog({
+            title: 'Usunąć tę stronę zeszytu?',
+            label: 'Wybrana strona',
+            name: `Strona ${currentPage + 1} z ${pages.length}`,
+            description: 'Usuniesz wszystkie odręczne zapiski z tej strony zeszytu. Tej operacji nie można cofnąć.',
+            submitLabel: 'Usuń stronę',
+            onConfirm: async () => {
+                removeCurrentNotebookPage();
+                confirmDialog.close();
+            }
+        });
+    });
+
+    // Mysz: kółko = zoom w punkcie kursora. Gładzik: szczypanie = zoom, przewijanie dwoma palcami = przesuwanie kartki.
+    canvas.addEventListener('wheel', event => {
+        if (notebookWorkspace.hidden) return;
+        event.preventDefault();
+        const isMouseWheel = event.deltaMode !== 0
+            || (event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50);
+        if (event.ctrlKey || event.metaKey || (isMouseWheel && !event.shiftKey)) {
+            const unit = event.deltaMode === 1 ? 33 : 1;
+            const factor = Math.exp(-event.deltaY * unit * (isMouseWheel ? 0.0018 : 0.0045));
+            setZoomAt(zoom * factor, event.clientX, event.clientY);
+            return;
+        }
+        panX -= event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
+        panY -= event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
+        clampCamera();
+        renderNotebookPage();
+    }, { passive: false });
+
+    // Gesty szczypania na gładziku Safari (macOS)
+    canvas.addEventListener('gesturestart', event => {
+        event.preventDefault();
+        safariGestureBaseZoom = zoom;
+    }, { passive: false });
+
+    canvas.addEventListener('gesturechange', event => {
+        event.preventDefault();
+        if (activeTouches.size > 0) return;
+        setZoomAt(safariGestureBaseZoom * event.scale, event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvas.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch') {
+            activeTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (activeTouches.size >= 2) {
+                multiTouchLock = true;
+                if (activeGesture && activeGesture.pointerType === 'touch') {
+                    pages[currentPage].strokes = activeGesture.before;
+                    activeGesture = null;
+                }
+                panSession = null;
+                const [t1, t2] = Array.from(activeTouches.values());
+                pinchSession = {
+                    prevMidX: (t1.x + t2.x) / 2,
+                    prevMidY: (t1.y + t2.y) / 2,
+                    prevDist: Math.hypot(t2.x - t1.x, t2.y - t1.y)
+                };
+                try { canvas.setPointerCapture(event.pointerId); } catch {}
+                syncCanvasInteractionState();
+                renderNotebookPage();
+                return;
+            }
+        }
+
+        const wantsSheetPan = event.button === 1 || event.button === 2 || (
+            event.button === 0 && (
+                isSpacePan ||
+                (currentTool === 'PAN' && (zoom > 1.001 || isNotebookFullscreen || event.pointerType === 'mouse'))
+            )
+        );
+        if (wantsSheetPan) {
+            if (activeGesture || (event.pointerType === 'touch' && multiTouchLock)) return;
+            event.preventDefault();
+            if (event.button === 0 && currentTool === 'PAN') {
+                const hit = imageAt(normalizedPoint(event));
+                if (hit !== selectedImage) {
+                    selectedImage = hit;
+                    renderNotebookPage();
+                }
+            }
+            try { canvas.setPointerCapture(event.pointerId); } catch {}
+            panSession = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY };
+            syncCanvasInteractionState();
+            return;
+        }
+
+        const page = pages[currentPage];
+        if (activeGesture || panSession || pinchSession || currentTool === 'PAN' || event.button !== 0) return;
+        if (event.pointerType === 'touch' && multiTouchLock) return;
+        if (currentTool !== 'ERASER' && page.strokes.length >= MAX_STROKES_PER_PAGE) return;
+
+        const pt = normalizedPoint(event);
+        if (!pt.inside) return;
+
+        if (currentTool === 'TEXT') {
+            event.preventDefault();
+            if (textEdit) {
+                textEditor.blur();
+                return;
+            }
+            openTextEditor(pt);
+            return;
+        }
+
+        try { canvas.setPointerCapture(event.pointerId); } catch {}
+        activeGesture = {
+            pointerId: event.pointerId,
+            pointerType: event.pointerType,
+            before: page.strokes,
+            stroke: null
+        };
+
+        const cleanPt = { x: pt.x, y: pt.y };
+        if (currentTool === 'ERASER') {
+            page.strokes = page.strokes.filter(s => !touchesStroke(s, cleanPt));
+        } else {
+            const effectiveWidth = currentTool === 'HIGHLIGHTER'
+                ? Math.min(36, Math.max(10, Math.round(currentWidth * 2.6 * 10) / 10))
+                : currentWidth;
+            activeGesture.stroke = {
+                tool: currentTool,
+                color: currentColor,
+                width: effectiveWidth,
+                points: [cleanPt]
+            };
+            page.strokes = [...page.strokes, activeGesture.stroke];
+        }
+        renderNotebookPage();
+    });
+
+    canvas.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch' && activeTouches.has(event.pointerId)) {
+            activeTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+            if (pinchSession && activeTouches.size >= 2) {
+                const [t1, t2] = Array.from(activeTouches.values());
+                const midX = (t1.x + t2.x) / 2;
+                const midY = (t1.y + t2.y) / 2;
+                const dist = Math.hypot(t2.x - t1.x, t2.y - t1.y);
+
+                panX += midX - pinchSession.prevMidX;
+                panY += midY - pinchSession.prevMidY;
+                if (pinchSession.prevDist > 8 && dist > 8) {
+                    setZoomAt(zoom * (dist / pinchSession.prevDist), midX, midY);
+                } else {
+                    clampCamera();
+                    renderNotebookPage();
+                }
+                pinchSession.prevMidX = midX;
+                pinchSession.prevMidY = midY;
+                pinchSession.prevDist = dist;
+                return;
+            }
+        }
+
+        if (panSession?.pointerId === event.pointerId) {
+            panX += event.clientX - panSession.lastX;
+            panY += event.clientY - panSession.lastY;
+            panSession.lastX = event.clientX;
+            panSession.lastY = event.clientY;
+            clampCamera();
+            renderNotebookPage();
+            return;
+        }
+
+        if (activeGesture?.pointerId !== event.pointerId) return;
+        const page = pages[currentPage];
+        const pt = normalizedPoint(event);
+        const cleanPt = { x: pt.x, y: pt.y };
+        if (activeGesture.stroke) {
+            if (activeGesture.stroke.points.length < MAX_POINTS_PER_STROKE) {
+                activeGesture.stroke.points.push(cleanPt);
+            }
+        } else {
+            page.strokes = page.strokes.filter(s => !touchesStroke(s, cleanPt));
+        }
+        renderNotebookPage();
+    });
+
+    function finishGesture(event) {
+        if (event.pointerType === 'touch' && activeTouches.has(event.pointerId)) {
+            activeTouches.delete(event.pointerId);
+            if (activeTouches.size < 2) {
+                pinchSession = null;
+            }
+            if (activeTouches.size === 0) {
+                multiTouchLock = false;
+            }
+            syncCanvasInteractionState();
+        }
+
+        if (panSession?.pointerId === event.pointerId) {
+            panSession = null;
+            syncCanvasInteractionState();
+        }
+
+        if (activeGesture?.pointerId !== event.pointerId) return;
+        const page = pages[currentPage];
+        if (activeGesture.before !== page.strokes && activeGesture.before.length !== page.strokes.length) {
+            page.undo.push(activeGesture.before);
+            page.redo = [];
+            noteChanged();
+        }
+        activeGesture = null;
+        updateNotebookControls();
+    }
+    canvas.addEventListener('pointerup', finishGesture);
+    canvas.addEventListener('pointercancel', finishGesture);
+    canvas.addEventListener('lostpointercapture', finishGesture);
+
+    // Zapis / Autozapis przez REST API
+    function noteChanged() {
+        editVersion++;
+        showFeedback('');
+        setStatusText('Niezapisane zmiany', false);
+        scheduleSave();
+    }
+
+    function scheduleSave() {
+        clearTimeout(saveTimer);
+        if (!saving && modeInput.value && title.value.trim()) {
+            saveTimer = setTimeout(() => void saveNote({ index: false, manual: false }), 900);
+        }
+    }
+
+    function buildSavePayload(index) {
+        const mode = modeInput.value || 'TEXT';
+        const revisionValue = revision.value !== '' ? Number(revision.value) : null;
+        if (mode === 'NOTEBOOK') {
+            return {
+                revision: revisionValue,
+                mode: 'NOTEBOOK',
+                title: title.value,
+                pattern: notebookPattern,
+                paperColor: notebookPaperColor,
+                pages: pages.map(p => ({ strokes: p.strokes })),
+                index: Boolean(index)
+            };
+        }
+        return {
+            revision: revisionValue,
+            mode: 'TEXT',
+            title: title.value,
+            text: noteText.value,
+            index: Boolean(index)
+        };
+    }
+
+    async function saveNote({ index = false, manual = false }) {
+        if (saving || !modeInput.value) return;
+        if (!manual && (editVersion === savedVersion || !title.value.trim())) return;
+
+        const savingVersion = editVersion;
+        saving = true;
+        setStatusText((manual && index && modeInput.value === 'NOTEBOOK')
+            ? 'Zapisywanie i odczytywanie kartek przez AI…'
+            : 'Zapisywanie…', false);
+        const submitButtons = form.querySelectorAll('button[type="submit"]');
+        fsSaveBtn.disabled = true;
+        fsIndexBtn.disabled = true;
+        if (manual) {
+            showFeedback('');
+            submitButtons.forEach(button => { button.disabled = true; });
+        }
+
+        try {
+            const currentId = noteId.value.trim();
+            const url = currentId ? '/api/notes/' + encodeURIComponent(currentId) : '/api/notes';
+            const method = currentId ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method,
+                headers: {
+                    Accept: 'application/json',
+                    'Content-Type': 'application/json',
+                    [csrfHeader]: csrfToken
+                },
+                body: JSON.stringify(buildSavePayload(index))
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                throw new Error(result?.message || 'Nie udało się zapisać notatki.');
+            }
+
+            if (!currentId) {
+                history.replaceState(null, '', result.url);
+                changeModeBtn.hidden = true;
+            }
+            noteId.value = result.id;
+            revision.value = result.revision;
+            exportLink.href = result.exportUrl;
+            exportLink.hidden = false;
+            topbarNoteTitle.textContent = result.title;
+
+            let link = noteList.querySelector('[aria-current="page"]');
+            if (!link) {
+                const row = noteRowTemplate.content.firstElementChild.cloneNode(true);
+                row.classList.add('active');
+                link = row.querySelector('a');
+                link.href = result.url;
+                link.setAttribute('aria-current', 'page');
+                const badge = row.querySelector('.note-mode-badge');
+                badge.innerHTML = result.mode === 'NOTEBOOK' ? SVG_NOTEBOOK_BADGE : SVG_TEXT_BADGE;
+                badge.title = result.mode === 'NOTEBOOK' ? 'Zeszyt odręczny' : 'Notatka tekstowa';
+                const deleteBtn = row.querySelector('button');
+                deleteBtn.dataset.deleteNote = result.id;
+                deleteBtn.dataset.deleteName = result.title;
+                document.getElementById('notes-empty')?.remove();
+                noteList.prepend(row);
+            } else {
+                const deleteBtn = link.closest('.file-row')?.querySelector('[data-delete-note]');
+                if (deleteBtn) {
+                    deleteBtn.dataset.deleteNote = result.id;
+                    deleteBtn.dataset.deleteName = result.title;
+                }
+            }
+            link.title = result.title;
+            const titleSpan = link.querySelector('.note-row-title');
+            if (titleSpan) titleSpan.textContent = result.title;
+
+            savedVersion = savingVersion;
+            if (manual) {
+                showFeedback(result.message, result.warning);
+                setStatusText(editVersion === savedVersion
+                    ? (isNotebookFullscreen ? result.message : 'Zapisano')
+                    : 'Niezapisane zmiany', result.warning && isNotebookFullscreen);
+            } else {
+                setStatusText(editVersion === savedVersion
+                    ? (result.warning ? result.message : 'Zapisano')
+                    : 'Niezapisane zmiany', Boolean(result.warning));
+            }
+        } catch (error) {
+            const message = error instanceof TypeError
+                ? 'Nie udało się zapisać notatki. Spróbuj ponownie przyciskiem Zapisz.'
+                : error.message;
+            setStatusText(message, true);
+            if (manual) {
+                showFeedback(message, true);
+            }
+        } finally {
+            saving = false;
+            fsSaveBtn.disabled = false;
+            fsIndexBtn.disabled = false;
+            submitButtons.forEach(button => { button.disabled = false; });
+            if (pendingManualSave) {
+                const next = pendingManualSave;
+                pendingManualSave = null;
+                void saveNote({ index: next.index, manual: true });
+            } else if (editVersion !== savingVersion) {
+                scheduleSave();
+            }
+        }
+    }
+
+    importInput.addEventListener('change', async () => {
+        if (!importInput.files.length) return;
+        const formData = new FormData();
+        formData.append('file', importInput.files[0]);
+        importInput.disabled = true;
+        importLabel.classList.add('is-disabled');
+        importLabelText.textContent = 'Wgrywanie…';
+        showFeedback('');
+        try {
+            const response = await fetch('/api/notes/import', {
+                method: 'POST',
+                headers: { Accept: 'application/json', [csrfHeader]: csrfToken },
+                body: formData
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) {
+                showFeedback(result?.message || 'Nie udało się zaimportować notatki.', true);
+                return;
+            }
+            navigatingAway = true;
+            window.location.assign(result.url);
+        } catch {
+            showFeedback('Nie udało się zaimportować notatki.', true);
+        } finally {
+            importInput.value = '';
+            importInput.disabled = false;
+            importLabel.classList.remove('is-disabled');
+            importLabelText.textContent = '＋ Wgraj notatkę';
+        }
+    });
+
+    // Modal potwierdzenia usuwania (notatka lub strona zeszytu)
+    function openConfirmDialog({ title: heading, label, name, description, submitLabel, onConfirm }) {
+        confirmDeleteTitle.textContent = heading;
+        confirmDeleteLabel.textContent = label;
+        confirmDeleteName.textContent = name;
+        confirmDeleteDescription.textContent = description;
+        confirmDeleteSubmit.textContent = submitLabel;
+        confirmDeleteError.hidden = true;
+        confirmDeleteError.textContent = '';
+        pendingConfirmAction = onConfirm;
+        confirmDialog.showModal();
+    }
+
+    document.addEventListener('click', event => {
+        const closeBtn = event.target.closest('[data-close]');
+        if (closeBtn) {
+            if (!isDeleting) closeBtn.closest('dialog')?.close();
+            return;
+        }
+
+        const deleteBtn = event.target.closest('[data-delete-note]');
+        if (!deleteBtn || deleteBtn.disabled) return;
+        const id = deleteBtn.dataset.deleteNote;
+        const row = deleteBtn.closest('.file-row');
+        const displayName = deleteBtn.dataset.deleteName || 'Notatka';
+        openConfirmDialog({
+            title: 'Usunąć tę notatkę?',
+            label: 'Wybrana notatka',
+            name: displayName,
+            description: 'Usuniesz notatkę wraz z jej źródłem w bazie wiedzy. Tej operacji nie można cofnąć.',
+            submitLabel: 'Usuń notatkę',
+            onConfirm: async () => {
+                const response = await fetch('/api/notes/' + encodeURIComponent(id), {
+                    method: 'DELETE',
+                    headers: { Accept: 'application/json', [csrfHeader]: csrfToken }
+                });
+                if (!response.ok && response.status !== 404) {
+                    const error = await response.json().catch(() => null);
+                    throw new Error(error?.message || 'Nie udało się usunąć notatki.');
+                }
+                if (id === noteId.value) {
+                    clearTimeout(saveTimer);
+                    pendingManualSave = null;
+                    navigatingAway = true;
+                    window.location.assign('/notes');
+                    return;
+                }
+                row?.remove();
+                if (!noteList.querySelector('.file-row') && !document.getElementById('notes-empty')) {
+                    const empty = document.createElement('p');
+                    empty.className = 'library-empty';
+                    empty.id = 'notes-empty';
+                    empty.textContent = 'Brak zapisanych notatek';
+                    noteList.appendChild(empty);
+                }
+                confirmDialog.close();
+            }
+        });
+    });
+
+    confirmDialog.addEventListener('click', event => {
+        if (event.target === confirmDialog && !isDeleting) confirmDialog.close();
+    });
+    confirmDialog.addEventListener('cancel', event => {
+        if (isDeleting) event.preventDefault();
+    });
+
+    confirmDeleteSubmit.addEventListener('click', async () => {
+        if (!pendingConfirmAction || isDeleting) return;
+        isDeleting = true;
+        confirmDeleteSubmit.disabled = true;
+        confirmDialog.querySelectorAll('[data-close]').forEach(btn => { btn.disabled = true; });
+        confirmDeleteError.hidden = true;
+        try {
+            await pendingConfirmAction();
+        } catch (error) {
+            confirmDeleteError.textContent = error.message || 'Nie udało się wykonać operacji.';
+            confirmDeleteError.hidden = false;
+        } finally {
+            isDeleting = false;
+            confirmDeleteSubmit.disabled = false;
+            confirmDialog.querySelectorAll('[data-close]').forEach(btn => { btn.disabled = false; });
+        }
+    });
+
+    title.addEventListener('input', () => {
+        fsTitleInput.value = title.value;
+        topbarNoteTitle.textContent = title.value.trim() || 'Notatki';
+        noteChanged();
+    });
+    fsTitleInput.addEventListener('input', () => {
+        title.value = fsTitleInput.value;
+        topbarNoteTitle.textContent = title.value.trim() || 'Notatki';
+        noteChanged();
+    });
+    noteText.addEventListener('input', () => {
+        updateWordCounter();
+        noteChanged();
+    });
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        clearTimeout(saveTimer);
+        const index = event.submitter?.dataset.index === 'true';
+        if (saving) {
+            pendingManualSave = { index };
+            return;
+        }
+        void saveNote({ index, manual: true });
+    });
+
+    window.addEventListener('beforeunload', event => {
+        if (!navigatingAway && editVersion !== savedVersion) event.preventDefault();
+    });
+
+    initPages();
+    applyModeUI(modeInput.value);
+})();
+</script>
+</body>
+</html>
